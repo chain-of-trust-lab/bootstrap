@@ -1,0 +1,36 @@
+name: Release
+
+# a release is made by pushing a tag by hand: git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+# GitHub-hosted runners only, as in test.yml
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      JAR: bootstrap.jar
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./gradlew test
+
+      # a reproducible jar (fixed timestamps and file order, pinned JDK and dependencies), so the same tag always
+      # gives the same bytes
+      - name: Build
+        run: |
+          ./gradlew fatJar
+          cp "build/libs/$JAR" "$JAR"
+          sha256sum "$JAR" | tee "$JAR.sha256"
+
+      - name: Publish the release
+        run: |
+          gh release create "$TAG" "$JAR" "$JAR.sha256" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --notes "sha256: $(cut -d' ' -f1 "$JAR.sha256")"
