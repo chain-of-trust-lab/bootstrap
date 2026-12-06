@@ -12,21 +12,10 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
 /// Drives one issue-credential v2 exchange from the issuer to a holder to the end, acting as the holder's controller
 /// when the holder does not accept and store credentials on its own.
-public final class CredentialExchange {
+///
+/// @param format indy or ld_proof
+public record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectionId, String format) {
     private static final Set<String> UNFINISHED = Set.of("offer-sent", "request-received", "credential-issued");
-
-    private final AgentAdmin issuer;
-    private final AgentAdmin holder;
-    private final String connectionId;
-    /// indy or ld_proof
-    private final String format;
-
-    public CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectionId, String format) {
-        this.issuer = issuer;
-        this.holder = holder;
-        this.connectionId = connectionId;
-        this.format = format;
-    }
 
     /// an offer with this format filter that the issuer issues on its own
     public static ObjectNode offer(String connectionId, ObjectNode filter) {
@@ -44,27 +33,29 @@ public final class CredentialExchange {
         String threadId;
         if (inFlight.isPresent()) {
             threadId = inFlight.get();
-            System.out.println("  resuming " + format + " exchange " + threadId);
+            System.out.printf("  resuming %s exchange %s%n", format, threadId);
         } else {
             threadId = issuer.post("/issue-credential-2.0/send-offer", offer).path("thread_id").asText();
-            System.out.println("  " + format + " offer sent");
+            System.out.printf("  %s offer sent%n", format);
         }
         var automatic = holderIsAutomatic();
-        Wait.EXCHANGE.require(format + " credential exchange with " + holder.name(), () -> done(threadId, automatic));
-        System.out.println("  " + format + " credential issued");
+        Wait.EXCHANGE.require("%s credential exchange with %s".formatted(format, holder.name()),
+                () -> done(threadId, automatic));
+        System.out.printf("  %s credential issued%n", format);
     }
 
     private Optional<String> inFlightThread() {
-        var records = issuer.results("/issue-credential-2.0/records"
-                + Query.of("connection_id", connectionId, "role", "issuer"), CredExRecord.Result.class);
-        return Recorded.newest(records.stream().map(CredExRecord.Result::credExRecord)
-                        .filter(r -> r.offers(format))
-                        .filter(r -> UNFINISHED.contains(r.state())))
-                .map(CredExRecord::threadId);
+        var records = issuer.results("/issue-credential-2.0/records%s"
+                .formatted(Query.of("connection_id", connectionId, "role", "issuer")), CredExRecord.Result.class);
+        var unfinished = records.stream()
+                .map(CredExRecord.Result::credExRecord)
+                .filter(r -> r.offers(format))
+                .filter(r -> UNFINISHED.contains(r.state()));
+        return Recorded.newest(unfinished).map(CredExRecord::threadId);
     }
 
     private static CredExRecord record(AgentAdmin agent, String threadId) {
-        var records = agent.results("/issue-credential-2.0/records" + Query.of("thread_id", threadId),
+        var records = agent.results("/issue-credential-2.0/records%s".formatted(Query.of("thread_id", threadId)),
                 CredExRecord.Result.class);
         return records.isEmpty() ? CredExRecord.NONE : records.getFirst().credExRecord();
     }
@@ -75,24 +66,20 @@ public final class CredentialExchange {
         var holderState = holderRecord.state();
         var issuerState = record(issuer, threadId).state();
         if (holderState.equals("abandoned") || issuerState.equals("abandoned")) {
-            throw new Fail("exchange with " + holder.name() + " was abandoned (holder: " + holderState + ", issuer: "
-                    + issuerState + ")");
+            throw Fail.ofExchangeAbandoned(holder.name(), holderState, issuerState);
         }
         if (holderState.equals("done") && issuerState.equals("done")) return true;
         if (!holderIsAutomatic) {
-            // this agent does not accept or store credentials on its own
-            var path = "/issue-credential-2.0/records/" + holderRecord.credExId();
+            var path = "/issue-credential-2.0/records/%s".formatted(holderRecord.credExId());
             switch (holderState) {
-                case "offer-received" -> holder.post(path + "/send-request", obj());
-                case "credential-received" -> holder.post(path + "/store", obj());
-                default -> {
-                }
+                case "offer-received" -> holder.post("%s/send-request".formatted(path), obj());
+                case "credential-received" -> holder.post("%s/store".formatted(path), obj());
+                default -> {}
             }
         }
         return false;
     }
 
-    /// true if the holder accepts and stores credentials on its own
     private boolean holderIsAutomatic() {
         var config = holder.get("/status/config").path("config");
         return config.path("debug.auto_respond_credential_offer").asBoolean(false)

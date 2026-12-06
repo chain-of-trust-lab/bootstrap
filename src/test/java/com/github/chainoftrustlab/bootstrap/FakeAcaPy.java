@@ -142,7 +142,8 @@ final class FakeAcaPy implements AutoCloseable {
             case "/connections" -> {
                 var their = q.get("their_public_did");
                 return obj("results", wallet.connections.stream()
-                        .filter(c -> their == null || their.equals(c.path("their_public_did").asText())).toList());
+                        .filter(c -> their == null || their.equals(c.path("their_public_did").asText()))
+                        .toList());
             }
             case "/didexchange/create-request" -> {
                 return createRequest(agent, q.get("their_public_did"));
@@ -150,7 +151,8 @@ final class FakeAcaPy implements AutoCloseable {
             case "/credentials" -> {
                 var wanted = readTree(q.get("wql")).path("attr::role::value").asText();
                 return obj("results", wallet.anoncreds.stream()
-                        .filter(c -> c.path("attrs").path("role").asText().equals(wanted)).toList());
+                        .filter(c -> c.path("attrs").path("role").asText().equals(wanted))
+                        .toList());
             }
             case "/credentials/w3c" -> {
                 var subjects = Json.texts(body.path("subject_ids"));
@@ -163,14 +165,15 @@ final class FakeAcaPy implements AutoCloseable {
             }
             case "/issue-credential-2.0/records" -> {
                 return obj("results", wallet.exchanges.stream()
-                        .filter(r -> matches(r.path("cred_ex_record"), q, "thread_id", "connection_id")).toList());
+                        .filter(r -> matches(r.path("cred_ex_record"), q, "thread_id", "connection_id"))
+                        .toList());
             }
             case "/present-proof-2.0/records" -> {
                 return obj("results", wallet.presentations.stream()
-                        .filter(r -> matches(r, q, "connection_id", "state")).toList());
+                        .filter(r -> matches(r, q, "connection_id", "state"))
+                        .toList());
             }
-            default -> {
-            }
+            default -> {}
         }
         if (method.equals("GET") && path.startsWith("/schemas/")) {
             return obj("schema", schemas.get(path.substring("/schemas/".length())));
@@ -190,7 +193,10 @@ final class FakeAcaPy implements AutoCloseable {
     }
 
     private JsonNode createRequest(String agent, String theirPublicDid) {
-        var other = AGENTS.stream().filter(a -> ("did:sov:" + did(a)).equals(theirPublicDid)).findFirst().orElseThrow();
+        var other = AGENTS.stream()
+                .filter(a -> ("did:sov:" + did(a)).equals(theirPublicDid))
+                .findFirst()
+                .orElseThrow();
         var connectionId = next("connection-");
         wallets.get(agent).connections.add(obj("connection_id", connectionId, "state", "completed",
                 "their_did", did(other), "their_public_did", theirPublicDid, "created_at", now()));
@@ -209,9 +215,14 @@ final class FakeAcaPy implements AutoCloseable {
     private JsonNode sendOffer(String issuer, JsonNode offer) {
         var connectionId = offer.path("connection_id").asText();
         var theirDid = wallets.get(issuer).connections.stream()
-                .filter(c -> c.path("connection_id").asText().equals(connectionId)).findFirst().orElseThrow()
+                .filter(c -> c.path("connection_id").asText().equals(connectionId))
+                .findFirst()
+                .orElseThrow()
                 .path("their_public_did").asText();
-        var holder = AGENTS.stream().filter(a -> ("did:sov:" + did(a)).equals(theirDid)).findFirst().orElseThrow();
+        var holder = AGENTS.stream()
+                .filter(a -> ("did:sov:" + did(a)).equals(theirDid))
+                .findFirst()
+                .orElseThrow();
         var thread = next("thread-");
         String format;
         if (offer.path("filter").has("indy")) {
@@ -238,12 +249,16 @@ final class FakeAcaPy implements AutoCloseable {
     private JsonNode sendPresentation(String agent, String presExId, JsonNode body) {
         var wallet = wallets.get(agent);
         var request = wallet.presentations.stream()
-                .filter(r -> r.path("pres_ex_id").asText().equals(presExId)).findFirst().orElseThrow();
+                .filter(r -> r.path("pres_ex_id").asText().equals(presExId))
+                .findFirst()
+                .orElseThrow();
         request.put("state", "presentation-sent");
         if (!body.path("dif").path("issuer_id").asText().equals("did:sov:" + did(agent))) return null;
         var recordId = body.path("dif").path("record_ids").path("role").path(0).asText();
         var record = wallet.w3c.stream()
-                .filter(r -> r.path("record_id").asText().equals(recordId)).findFirst().orElseThrow();
+                .filter(r -> r.path("record_id").asText().equals(recordId))
+                .findFirst()
+                .orElseThrow();
         wallets.get("project").w3c.add(record.deepCopy());
         return obj();
     }

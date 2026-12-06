@@ -83,7 +83,9 @@ class BootstrapTest {
     }
 
     private static int count(String text, String line) {
-        return (int) text.lines().filter(line::equals).count();
+        return (int) text.lines()
+                .filter(line::equals)
+                .count();
     }
 
     /// runs the bootstrap and returns what it printed
@@ -92,7 +94,7 @@ class BootstrapTest {
         var printed = new ByteArrayOutputStream();
         System.setOut(new PrintStream(printed, true, StandardCharsets.UTF_8));
         try {
-            new Bootstrap(config).run();
+            Main.run(config);
         } finally {
             System.setOut(original);
             original.print(printed.toString(StandardCharsets.UTF_8));

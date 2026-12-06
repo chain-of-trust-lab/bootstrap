@@ -3,7 +3,7 @@ package com.github.chainoftrustlab.bootstrap.domain;
 import java.util.List;
 
 /// What a role credential is: its ledger schema for AnonCreds, and its context, JSON Schema and proof for JSON-LD.
-/// The JSON-LD parts are published at https://chain-of-trust-lab.github.io/contexts/role/v1.
+/// The JSON-LD parts are published at [...](https://chain-of-trust-lab.github.io/contexts/role/v1).
 public final class Vocabulary {
     // AnonCreds, on the ledger
     public static final String SCHEMA_NAME = "RoleCredential";
@@ -22,6 +22,5 @@ public final class Vocabulary {
     /// what the project agent's controller asks for in its role request (input descriptor schema)
     public static final String ROLE_TYPE = "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential";
 
-    private Vocabulary() {
-    }
+    private Vocabulary() {}
 }

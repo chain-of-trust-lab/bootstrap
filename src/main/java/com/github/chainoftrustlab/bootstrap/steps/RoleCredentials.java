@@ -15,23 +15,23 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
 /// Finds role credentials in a wallet. Shared by the steps that issue roles and that register them.
 final class RoleCredentials {
-    private RoleCredentials() {
-    }
+    private RoleCredentials() {}
 
     /// the holder's AnonCreds credential with this role under this credential definition
     static Optional<AnonCredsCredential> anoncreds(AgentAdmin holder, String credDefId, String role) {
         var wql = obj("cred_def_id", credDefId, "attr::role::value", role);
-        return holder.results("/credentials" + Query.of("wql", wql.toString()), AnonCredsCredential.class)
+        return holder.results("/credentials%s".formatted(Query.of("wql", wql.toString())), AnonCredsCredential.class)
                 .stream().findFirst();
     }
 
     /// the newest W3C credential record of this subject with this role, issued by this issuer
     static Optional<W3cRecord> jsonLd(AgentAdmin holder, String subject, String roleTerm, Did issuerDid) {
         var found = holder.post("/credentials/w3c", obj("subject_ids", List.of(subject)));
-        return Json.list(found.path("results"), W3cRecord.class).stream().filter(record ->
-                texts(record.credValue().path("type")).contains("RoleCredential")
-                        && record.issuerId().equals(issuerDid.sov())
-                        && flat(record.subject()).stream().anyMatch(s -> s.path("role").asText().equals(roleTerm))
-        ).reduce((first, second) -> second);
+        return Json.list(found.path("results"), W3cRecord.class).stream()
+                .filter(record -> texts(record.credValue().path("type")).contains("RoleCredential"))
+                .filter(record -> record.issuerId().equals(issuerDid.sov()))
+                .filter(record -> flat(record.subject()).stream()
+                        .anyMatch(s -> s.path("role").asText().equals(roleTerm)))
+                .reduce((first, second) -> second);
     }
 }

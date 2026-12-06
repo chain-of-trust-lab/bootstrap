@@ -15,8 +15,7 @@ public final class Json {
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    private Json() {
-    }
+    private Json() {}
 
     /// a JSON object from key-value pairs, in this order
     public static ObjectNode obj(Object... keyValues) {
@@ -29,7 +28,9 @@ public final class Json {
 
     /// the items of a JSON array, read as this type
     public static <T> List<T> list(JsonNode array, Class<T> type) {
-        return each(array).map(item -> MAPPER.convertValue(item, type)).toList();
+        return each(array)
+                .map(item -> MAPPER.convertValue(item, type))
+                .toList();
     }
 
     public static Stream<JsonNode> each(JsonNode array) {
@@ -44,7 +45,9 @@ public final class Json {
 
     /// the same, as text
     public static List<String> texts(JsonNode node) {
-        return flat(node).stream().map(JsonNode::asText).toList();
+        return flat(node).stream()
+                .map(JsonNode::asText)
+                .toList();
     }
 
     public static boolean hasValue(JsonNode node) {

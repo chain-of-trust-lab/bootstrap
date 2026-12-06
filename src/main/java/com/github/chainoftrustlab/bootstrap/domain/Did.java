@@ -6,7 +6,7 @@ package com.github.chainoftrustlab.bootstrap.domain;
 /// the full did:sov:<id>, which {@link #sov()} gives.
 public record Did(String id) {
     public String sov() {
-        return "did:sov:" + id;
+        return "did:sov:%s".formatted(id);
     }
 
     /// true if the text is this DID, bare or as did:sov

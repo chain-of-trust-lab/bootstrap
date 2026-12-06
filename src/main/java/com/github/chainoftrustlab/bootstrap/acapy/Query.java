@@ -6,14 +6,13 @@ import java.util.StringJoiner;
 
 /// Query strings for the admin API.
 public final class Query {
-    private Query() {
-    }
+    private Query() {}
 
     /// "?key=value&..." from key-value pairs, with the values URL-encoded
     public static String of(String... keyValues) {
         var parameters = new StringJoiner("&", "?", "");
         for (int i = 0; i < keyValues.length; i += 2) {
-            parameters.add(keyValues[i] + "=" + encode(keyValues[i + 1]));
+            parameters.add("%s=%s".formatted(keyValues[i], encode(keyValues[i + 1])));
         }
         return parameters.toString();
     }

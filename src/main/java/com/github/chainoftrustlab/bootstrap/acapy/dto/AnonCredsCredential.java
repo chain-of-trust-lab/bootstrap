@@ -11,7 +11,6 @@ public record AnonCredsCredential(String referent, Map<String, String> attrs) {
         attrs = attrs == null ? Map.of() : attrs;
     }
 
-    /// the attribute's value, or "" if the credential has none
     public String attr(String name) {
         return orEmpty(attrs.get(name));
     }

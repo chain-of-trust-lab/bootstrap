@@ -46,12 +46,14 @@ process list, and they are never printed. It needs Java 25 or later.
 ## Code
 
 ```
-Main, Bootstrap   entry point, and the steps in order
+Main              entry point, and the steps in order
 config/           Config: options and the keys from stdin
-domain/           Did, Role, Roles (who holds which role), Vocabulary (schema, contexts, proof type)
+domain/           Did, Role (who holds which role), ActorType, Vocabulary (schema, contexts, proof type)
+http/             RestClient (a JSON REST API), Response
 acapy/            AgentAdmin (one admin API), Agents, Connector (DID exchange), CredentialExchange, dto/ (responses)
-steps/            one class per step above
-support/          Json, Wait, Check (credential field checks), Outputs (the JSON files), Fail
+steps/            one singleton per step above, and Context (what the steps of one run share)
+output/           one class per JSON file the bootstrap writes
+support/          Json, Wait, Check (credential field checks), Fail (every failure message)
 ```
 
 The steps talk to the agents only through `acapy`, and know nothing about terraform or the `network` repository.

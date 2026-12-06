@@ -14,7 +14,7 @@ public record Wait(int timeoutSeconds, int intervalSeconds) {
 
     /// waits until done, and fails after the timeout
     public void require(String what, BooleanSupplier done) {
-        if (!until(what, done)) throw new Fail("timed out after " + timeoutSeconds + "s waiting for " + what);
+        if (!until(what, done)) throw Fail.ofTimeout(timeoutSeconds, what);
     }
 
     /// waits until done: false if it is not done within the timeout
@@ -22,12 +22,12 @@ public record Wait(int timeoutSeconds, int intervalSeconds) {
         var deadline = System.nanoTime() + Duration.ofSeconds(timeoutSeconds).toNanos();
         while (!done.getAsBoolean()) {
             if (System.nanoTime() > deadline) return false;
-            System.out.println("  waiting for " + what + "...");
+            System.out.printf("  waiting for %s...%n", what);
             try {
                 Thread.sleep(Duration.ofSeconds(intervalSeconds));
-            } catch (InterruptedException e) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
-                throw new Fail("interrupted");
+                throw Fail.ofInterrupted();
             }
         }
         return true;

@@ -44,7 +44,9 @@ class UnitTest {
                 .orFail("build holds a credential"));
         assertEquals("build holds a credential with unexpected values: role is Tester, expected Builder; "
                 + "issued_at is missing; proof.verificationMethod is did:sov:X#1, expected did:sov:Y#...", e.getMessage());
-        new Check().equal("role", "Builder", "Builder").orFail("never");
+        new Check()
+                .equal("role", "Builder", "Builder")
+                .orFail("never");
     }
 
     @Test
@@ -58,7 +60,7 @@ class UnitTest {
 
     @Test
     void roleTermDropsSpaces() {
-        assertEquals("DeployGate", new Role("Deploy Gate", "Service").term());
+        assertEquals("DeployGate", Role.DEPLOY_GATE.term());
     }
 
     @Test
@@ -105,7 +107,9 @@ class UnitTest {
         var a = parse("{\"connection_id\":\"a\",\"created_at\":\"2\"}", Connection.class);
         var b = parse("{\"connection_id\":\"b\",\"created_at\":\"1\"}", Connection.class);
         var c = parse("{\"connection_id\":\"c\",\"created_at\":\"2\"}", Connection.class);
-        assertEquals("c", Recorded.newest(Stream.of(a, b, c)).orElseThrow().connectionId());
+        assertEquals("c", Recorded.newest(Stream.of(a, b, c))
+                .orElseThrow()
+                .connectionId());
         assertEquals(Optional.empty(), Recorded.newest(Stream.<Connection>empty()));
     }
 

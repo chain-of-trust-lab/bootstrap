@@ -19,7 +19,6 @@ public record CredExRecord(String credExId, String threadId, String state, Strin
         byFormat = byFormat == null ? MissingNode.getInstance() : byFormat;
     }
 
-    /// true if the offer is in this format (indy or ld_proof)
     public boolean offers(String format) {
         return byFormat.path("cred_offer").has(format);
     }

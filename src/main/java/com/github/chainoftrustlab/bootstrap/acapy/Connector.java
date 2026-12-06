@@ -10,8 +10,7 @@ import java.util.Optional;
 
 /// Connects agents to each other's public DIDs (DID exchange), reusing a connection both sides still know.
 public final class Connector {
-    private Connector() {
-    }
+    private Connector() {}
 
     /// Connects one agent to another agent's public DID, with its own public DID on the connection, and returns the
     /// connection id on the requesting side.
@@ -20,39 +19,46 @@ public final class Connector {
     /// was recreated, and its new wallet does not know it. It is removed and requested again.
     public static String connect(AgentAdmin from, Did fromDid, AgentAdmin to, Did toDid) {
         if (newest(from, toDid).isPresent()) {
-            if (Wait.STALE.until(to.name() + " to show the existing connection",
+            if (Wait.STALE.until("%s to show the existing connection".formatted(to.name()),
                     () -> isActive(from, toDid) && sees(to, fromDid))) {
                 System.out.println("  connection exists");
-                return newest(from, toDid).orElseThrow().connectionId();
+                return newest(from, toDid)
+                        .orElseThrow()
+                        .connectionId();
             }
             var stale = usable(from, toDid);
             for (var connection : stale) {
-                from.delete("/connections/" + connection.connectionId());
+                from.delete("/connections/%s".formatted(connection.connectionId()));
             }
-            System.out.println("  removed " + stale.size() + " stale connection(s): " + to.name()
-                    + " does not know them (recreated?)");
+            System.out.printf("  removed %d stale connection(s): %s does not know them (recreated?)%n", stale.size(), to.name());
         }
-        from.post("/didexchange/create-request" + Query.of(
-                "their_public_did", toDid.sov(), "use_public_did", "true", "alias", to.name()), null);
+        from.post("/didexchange/create-request%s".formatted(Query.of(
+                "their_public_did", toDid.sov(), "use_public_did", "true", "alias", to.name())), null);
         System.out.println("  connection requested");
-        Wait.EXCHANGE.require("connection from " + from.name() + " to " + to.name(), () -> isActive(from, toDid));
-        Wait.EXCHANGE.require(to.name() + " to see " + fromDid + " on the connection", () -> sees(to, fromDid));
-        return newest(from, toDid).orElseThrow().connectionId();
+        Wait.EXCHANGE.require("connection from %s to %s".formatted(from.name(), to.name()),
+                () -> isActive(from, toDid));
+        Wait.EXCHANGE.require("%s to see %s on the connection".formatted(to.name(), fromDid),
+                () -> sees(to, fromDid));
+        return newest(from, toDid)
+                .orElseThrow()
+                .connectionId();
     }
 
-    /// the usable connections from this agent to a public DID
     static List<Connection> usable(AgentAdmin agent, Did theirDid) {
-        return agent.results("/connections" + Query.of("their_public_did", theirDid.sov()), Connection.class).stream()
-                .filter(Connection::usable).toList();
+        var query = Query.of("their_public_did", theirDid.sov());
+        return agent.results("/connections%s".formatted(query), Connection.class).stream()
+                .filter(Connection::usable)
+                .toList();
     }
 
-    /// the newest of them
     static Optional<Connection> newest(AgentAdmin agent, Did theirDid) {
         return Recorded.newest(usable(agent, theirDid).stream());
     }
 
     static boolean isActive(AgentAdmin agent, Did theirDid) {
-        return newest(agent, theirDid).filter(Connection::active).isPresent();
+        return newest(agent, theirDid)
+                .filter(Connection::active)
+                .isPresent();
     }
 
     /// the agent has an active connection on which the other side shows this public DID

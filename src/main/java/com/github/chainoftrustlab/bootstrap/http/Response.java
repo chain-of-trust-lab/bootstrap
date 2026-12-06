@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.acapy;
+package com.github.chainoftrustlab.bootstrap.http;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -19,9 +19,9 @@ public record Response(int status, String body) {
             return new Response(response.statusCode(), response.body());
         } catch (IOException e) {
             return new Response(0, e.toString());
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
-            throw new Fail("interrupted");
+            throw Fail.ofInterrupted();
         }
     }
 
@@ -32,8 +32,8 @@ public record Response(int status, String body) {
     public JsonNode json() {
         try {
             return Json.MAPPER.readTree(body);
-        } catch (JsonProcessingException e) {
-            throw new Fail("expected JSON, got: " + body);
+        } catch (JsonProcessingException _) {
+            throw Fail.ofNotJson(body);
         }
     }
 }

@@ -18,7 +18,6 @@ public record PresExRecord(String presExId, String state, String errorMsg, Strin
         byFormat = byFormat == null ? MissingNode.getInstance() : byFormat;
     }
 
-    /// why the verifier rejected the presentation
     public String rejection() {
         return errorMsg == null ? "no reason given" : errorMsg;
     }
