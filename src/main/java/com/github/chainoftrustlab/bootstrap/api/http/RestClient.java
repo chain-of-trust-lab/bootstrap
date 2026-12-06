@@ -1,29 +1,33 @@
-package com.github.chainoftrustlab.bootstrap.http;
+package com.github.chainoftrustlab.bootstrap.api.http;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import java.net.URI;
-import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpRequest;
 import java.time.Duration;
 import java.util.Map;
 
-/// A client for a JSON REST API at http://<host>, which sends the same headers with every request.
-///
-/// The headers can hold secrets: they are never printed, not even by {@link #toString()}.
-public class RestClient {
+/// A JSON REST API at http://<host>, for AgentAdmin and LedgerAdmin only. The headers can hold secrets, so they are
+/// never printed.
+public final class RestClient {
     private static final String CONTENT_TYPE = "Content-Type";
     private static final String APPLICATION_JSON = "application/json";
+    /// a call with a body can take long: creating a credential definition takes about a minute
+    private static final Duration BODY_TIMEOUT = Duration.ofSeconds(180);
 
     private final String name;
     private final String host;
     private final Map<String, String> headers;
+    private final Duration timeout;
 
-    /// @param name what failures call the API, e.g. the agent's name
-    public RestClient(String name, String host, Map<String, String> headers) {
+    /// @param name    what failures call the API, e.g. the agent's name
+    /// @param timeout for a call without a body
+    public RestClient(String name, String host, Map<String, String> headers, Duration timeout) {
         this.name = name;
         this.host = host;
         this.headers = Map.copyOf(headers);
+        this.timeout = timeout;
     }
 
     public String name() {
@@ -56,7 +60,7 @@ public class RestClient {
     /// any call, with or without a JSON body: the caller checks the response
     public Response call(String method, String path, JsonNode body) {
         var request = HttpRequest.newBuilder(URI.create("http://%s%s".formatted(host, path)))
-                .timeout(Duration.ofSeconds(body == null ? 30 : 180));
+                .timeout(body == null ? timeout : BODY_TIMEOUT);
         headers.forEach(request::header);
         if (body == null) {
             request.method(method, BodyPublishers.noBody());

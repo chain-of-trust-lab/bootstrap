@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.acapy.dto;
+package com.github.chainoftrustlab.bootstrap.api.acapy.dto;
 
 import com.github.chainoftrustlab.bootstrap.domain.Did;
 import java.util.Set;
@@ -6,7 +6,12 @@ import java.util.Set;
 import static com.github.chainoftrustlab.bootstrap.support.Json.orEmpty;
 
 /// A DID exchange connection record (GET /connections).
-public record Connection(String connectionId, String state, String theirDid, String createdAt) implements Recorded {
+public record Connection(
+        String connectionId,
+        String state,
+        String theirDid,
+        String createdAt
+) implements Recorded {
     public Connection {
         connectionId = orEmpty(connectionId);
         state = orEmpty(state);

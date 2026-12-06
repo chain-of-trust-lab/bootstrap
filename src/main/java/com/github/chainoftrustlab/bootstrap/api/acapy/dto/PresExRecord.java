@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.acapy.dto;
+package com.github.chainoftrustlab.bootstrap.api.acapy.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
@@ -9,7 +9,13 @@ import java.util.Optional;
 import static com.github.chainoftrustlab.bootstrap.support.Json.orEmpty;
 
 /// A present-proof v2 exchange record (GET /present-proof-2.0/records).
-public record PresExRecord(String presExId, String state, String errorMsg, String createdAt, JsonNode byFormat)
+public record PresExRecord(
+        String presExId,
+        String state,
+        String errorMsg,
+        String createdAt,
+        JsonNode byFormat
+)
         implements Recorded {
     public PresExRecord {
         presExId = orEmpty(presExId);

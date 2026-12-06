@@ -8,6 +8,7 @@ import com.github.chainoftrustlab.bootstrap.steps.RoleIssuance;
 import com.github.chainoftrustlab.bootstrap.steps.RoleRegistration;
 import com.github.chainoftrustlab.bootstrap.steps.Startup;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
+import java.util.function.Function;
 
 /// The bootstrap: its steps in order. Each step is idempotent, so the whole is too: re-run it after every rebuild.
 /// A failure ends the run with its message and exit code 1.
@@ -24,11 +25,13 @@ public final class Main {
     }
 
     static void run(Config config) {
-        var context = Context.of(config);
-        Startup.INSTANCE.run(context);
-        var ledger = LedgerSetup.INSTANCE.run(context);
-        RoleIssuance.INSTANCE.run(context, ledger);
-        var connectionIds = ProjectConnections.INSTANCE.run(context);
-        RoleRegistration.INSTANCE.run(context, ledger, connectionIds);
+        Function<Config, Context> start = Context::of;
+        start
+                .andThen(Startup.INSTANCE::run)
+                .andThen(LedgerSetup.INSTANCE::run)
+                .andThen(RoleIssuance.INSTANCE::run)
+                .andThen(ProjectConnections.INSTANCE::run)
+                .andThen(RoleRegistration.INSTANCE::run)
+                .apply(config);
     }
 }

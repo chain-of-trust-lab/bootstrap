@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.acapy.dto;
+package com.github.chainoftrustlab.bootstrap.api.acapy.dto;
 
 import java.util.Optional;
 import java.util.stream.Stream;

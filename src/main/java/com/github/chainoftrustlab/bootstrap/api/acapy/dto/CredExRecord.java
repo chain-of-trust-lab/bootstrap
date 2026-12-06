@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.acapy.dto;
+package com.github.chainoftrustlab.bootstrap.api.acapy.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
@@ -7,8 +7,15 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.orEmpty;
 
 /// An issue-credential v2 exchange record (GET /issue-credential-2.0/records). The API wraps each one in
 /// {"cred_ex_record": ...}, which {@link Result} reads.
-public record CredExRecord(String credExId, String threadId, String state, String createdAt, JsonNode byFormat)
+public record CredExRecord(
+        String credExId,
+        String threadId,
+        String state,
+        String createdAt,
+        JsonNode byFormat
+)
         implements Recorded {
+
     public static final CredExRecord NONE = new CredExRecord(null, null, null, null, null);
 
     public CredExRecord {

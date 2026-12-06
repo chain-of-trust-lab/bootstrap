@@ -1,11 +1,11 @@
 package com.github.chainoftrustlab.bootstrap;
 
-import com.github.chainoftrustlab.bootstrap.acapy.Query;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.Connection;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.CredExRecord;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.PresExRecord;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.Recorded;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.Connection;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.CredExRecord;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.PresExRecord;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.Recorded;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.bootstrap.api.http.Query;
 import com.github.chainoftrustlab.bootstrap.config.Config;
 import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.domain.Role;

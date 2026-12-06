@@ -1,8 +1,8 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.AnonCredsCredential;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
 import com.github.chainoftrustlab.bootstrap.domain.Did;
 import java.nio.file.Path;
 import java.util.List;

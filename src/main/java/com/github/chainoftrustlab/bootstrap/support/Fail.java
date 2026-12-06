@@ -2,9 +2,7 @@ package com.github.chainoftrustlab.bootstrap.support;
 
 import java.util.List;
 
-/// A failure the operator can act on. Main prints its message, never a stack trace, and exits with 1.
-///
-/// Every message is here, grouped by where it happens. The factories take only the values that vary.
+/// A failure the operator can act on: Main prints its message and exits with 1. Every message is here.
 public final class Fail extends RuntimeException {
     private static final String RECREATE_HINT = """
             Agents keep the genesis and wallet of the ledger they started with: after a ledger rebuild,

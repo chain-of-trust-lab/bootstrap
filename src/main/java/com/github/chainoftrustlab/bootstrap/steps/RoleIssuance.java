@@ -1,15 +1,13 @@
 package com.github.chainoftrustlab.bootstrap.steps;
 
-import com.github.chainoftrustlab.bootstrap.acapy.AgentAdmin;
-import com.github.chainoftrustlab.bootstrap.acapy.Connector;
-import com.github.chainoftrustlab.bootstrap.acapy.CredentialExchange;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.AnonCredsCredential;
-import com.github.chainoftrustlab.bootstrap.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
 import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
+import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile;
 import com.github.chainoftrustlab.bootstrap.support.Check;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -26,9 +24,8 @@ import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.VC_CONTEXT;
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
-/// Step 2: connects the issuer to every other agent and issues each one its role credential twice, as an AnonCreds
-/// credential and as a W3C JSON-LD credential (ld_proof). Existing connections and credentials are reused, an
-/// interrupted exchange is resumed. Writes role-credentials.json.
+/// Issues every agent its role credential over a connection from the issuer, as AnonCreds and as W3C JSON-LD, and
+/// writes role-credentials.json.
 public enum RoleIssuance {
     INSTANCE;
 
@@ -43,13 +40,14 @@ public enum RoleIssuance {
         }
     }
 
-    public void run(Context context, LedgerSetup.Result ledger) {
-        var agents = context.agents();
+    public Stage.Issued run(Stage.OnLedger onLedger) {
+        var context = onLedger.context();
+        var ledger = onLedger.ledger();
         var issuer = context.issuer();
         var holders = new ArrayList<RoleCredentialsFile.Holder>();
         for (var role : Role.values()) {
-            var agent = agents.get(role.agent());
-            var did = agents.publicDid(role.agent());
+            var agent = context.agent(role.agent());
+            var did = context.publicDid(role.agent());
             System.out.printf("%s (%s): %s, %s%n", agent.name(), did, role.anoncreds(), role.actorType().term());
 
             var holder = new Holder(agent, did, Connector.connect(issuer, ledger.issuerDid(), agent, did));
@@ -59,9 +57,10 @@ public enum RoleIssuance {
         }
 
         context.roleCredentials().write(ledger.issuerDid(), ledger.credDefId(), holders);
+        return new Stage.Issued(context, ledger);
     }
 
-    /// the holder's AnonCreds role credential, issued if it has none. The wallet must hold exactly what the role says
+    /// the holder's AnonCreds role credential, issued if it has none
     private static AnonCredsCredential ensureAnoncreds(AgentAdmin issuer, LedgerSetup.Result ledger, Holder holder,
             Role role) {
         var credential = findOrIssue(holder, "indy", role.anoncreds(),
@@ -76,8 +75,7 @@ public enum RoleIssuance {
         return credential;
     }
 
-    /// the holder's JSON-LD role credential record, issued if it has none. The holder verifies the proof before it
-    /// stores the credential
+    /// the holder's JSON-LD role credential record, issued if it has none
     private static W3cRecord ensureJsonLd(AgentAdmin issuer, LedgerSetup.Result ledger, Holder holder, Role role) {
         var issuerDid = ledger.issuerDid();
         var record = findOrIssue(holder, "ld_proof", role.term(),
