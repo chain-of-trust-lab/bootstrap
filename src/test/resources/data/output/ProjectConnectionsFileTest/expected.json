@@ -1,0 +1,15 @@
+{
+  "project_did": "DidProject",
+  "connections": [
+    {
+      "agent": "build",
+      "did": "DidBuild",
+      "connection_id": "c-build"
+    },
+    {
+      "agent": "deploy",
+      "did": "DidDeploy",
+      "connection_id": "c-deploy"
+    }
+  ]
+}

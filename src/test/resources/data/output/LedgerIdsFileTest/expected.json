@@ -1,0 +1,6 @@
+{
+  "ledger_host": "ledger.example:9000",
+  "issuer_did": "DidO",
+  "schema_id": "DidO:2:RoleCredential:1.0",
+  "cred_def_id": "DidO:3:CL:1:role"
+}

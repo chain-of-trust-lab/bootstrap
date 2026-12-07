@@ -1,0 +1,16 @@
+{
+  "pres_ex_id": "p3",
+  "state": "request-received",
+  "by_format": {
+    "pres_request": {
+      "dif": {
+        "presentation_definition": {
+          "input_descriptors": [
+            {"id": "role", "schema": [{"uri": "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential"}]},
+            {"id": "role-2", "schema": [{"uri": "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential"}]}
+          ]
+        }
+      }
+    }
+  }
+}

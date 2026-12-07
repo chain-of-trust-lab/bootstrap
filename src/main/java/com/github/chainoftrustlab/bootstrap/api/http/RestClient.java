@@ -3,8 +3,8 @@ package com.github.chainoftrustlab.bootstrap.api.http;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import java.net.URI;
-import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
 import java.time.Duration;
 import java.util.Map;
 

@@ -1,0 +1,15 @@
+{
+  "pres_ex_id": "p2",
+  "state": "request-received",
+  "by_format": {
+    "pres_request": {
+      "dif": {
+        "presentation_definition": {
+          "input_descriptors": [
+            {"id": "other", "schema": [{"uri": "https://example.org#Other"}]}
+          ]
+        }
+      }
+    }
+  }
+}

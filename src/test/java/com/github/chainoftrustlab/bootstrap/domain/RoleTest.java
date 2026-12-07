@@ -1,0 +1,65 @@
+package com.github.chainoftrustlab.bootstrap.domain;
+
+import com.github.chainoftrustlab.bootstrap.support.Fail;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
+import static org.assertj.core.api.BDDAssertions.then;
+
+
+@DisplayName("UT. RoleTest.")
+class RoleTest {
+
+    @DisplayName("T1. WHEN term, THEN the AnonCreds role without spaces")
+    @ParameterizedTest(name = "{displayName}. {index}. {0}")
+    @MethodSource
+    void test1(Role target, String expected) {
+        // when
+        var actual = target.term();
+
+        // then
+        then(actual).isEqualTo(expected);
+    }
+
+    private static Stream<Arguments> test1() {
+        return Stream.of(
+                Arguments.of(Role.DEPLOY_GATE, "DeployGate"),
+                Arguments.of(Role.BUILDER, "Builder"),
+                Arguments.of(Role.RELEASE_CUSTODIAN, "ReleaseCustodian")
+        );
+    }
+
+    @DisplayName("T2. WHEN of an agent, THEN the role it holds")
+    @ParameterizedTest(name = "{displayName}. {index}. {0}")
+    @MethodSource
+    void test2(String agent, Role expected) {
+        // when
+        var actual = Role.of(agent);
+
+        // then
+        then(actual).isEqualTo(expected);
+    }
+
+    private static Stream<Arguments> test2() {
+        return Stream.of(
+                Arguments.of("maintainer", Role.AUTHORIZED_MAINTAINER),
+                Arguments.of("deploy", Role.DEPLOY_GATE),
+                Arguments.of("project", Role.RELEASE_CUSTODIAN)
+        );
+    }
+
+    @DisplayName("T3. GIVEN an agent without a role, WHEN of, THEN fails")
+    @Test
+    void test3() {
+        // when
+        var actual = catchThrowableOfType(Fail.class, () -> Role.of("organization"));
+
+        // then
+        then(actual).hasMessage(Fail.ofNoRoleForAgent("organization").getMessage());
+    }
+}
