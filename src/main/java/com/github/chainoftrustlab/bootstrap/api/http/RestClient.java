@@ -59,25 +59,30 @@ public final class RestClient {
 
     /// any call, with or without a JSON body: the caller checks the response
     public Response call(String method, String path, JsonNode body) {
-        var request = HttpRequest.newBuilder(URI.create("http://%s%s".formatted(host, path)))
+        var request = HttpRequest
+                .newBuilder(URI.create("http://%s%s".formatted(host, path)))
                 .timeout(body == null ? timeout : BODY_TIMEOUT);
         headers.forEach(request::header);
+
         if (body == null) {
             request.method(method, BodyPublishers.noBody());
         } else {
             request.header(CONTENT_TYPE, APPLICATION_JSON)
                     .method(method, BodyPublishers.ofString(body.toString()));
         }
+
         return Response.send(request.build());
     }
 
     private JsonNode expect(String method, String path, JsonNode body) {
         var response = call(method, path, body);
+
         if (!response.ok()) {
             // the query string can be long (a WQL query): the path is enough to find the call
             var call = "%s %s".formatted(method, path.split("\\?", 2)[0]);
             throw Fail.ofCallFailed(name, call, response.status(), response.body());
         }
+
         return response.json();
     }
 

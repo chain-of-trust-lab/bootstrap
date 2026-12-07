@@ -21,11 +21,13 @@ public final class Credentials {
     /// GET /credentials?wql=...: the AnonCreds credentials that match this WQL query
     public List<AnonCredsCredential> get(JsonNode wql) {
         var query = Query.of("wql", wql.toString());
-        return Json.list(rest.get("/credentials%s".formatted(query)).path("results"), AnonCredsCredential.class);
+        var response = rest.get("/credentials%s".formatted(query));
+        return Json.list(response.path("results"), AnonCredsCredential.class);
     }
 
     /// POST /credentials/w3c: the W3C credential records of these subjects
     public List<W3cRecord> w3c(List<String> subjectIds) {
-        return Json.list(rest.post("/credentials/w3c", obj("subject_ids", subjectIds)).path("results"), W3cRecord.class);
+        var response = rest.post("/credentials/w3c", obj("subject_ids", subjectIds));
+        return Json.list(response.path("results"), W3cRecord.class);
     }
 }

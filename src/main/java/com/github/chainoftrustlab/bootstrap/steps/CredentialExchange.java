@@ -31,6 +31,7 @@ record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectio
     /// resumes an unfinished exchange or sends the offer, then waits until both sides are done
     void run(ObjectNode offer) {
         var inFlight = inFlightThread();
+
         String threadId;
         if (inFlight.isPresent()) {
             threadId = inFlight.get();
@@ -39,14 +40,16 @@ record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectio
             threadId = issuer.issueCredential().sendOffer(offer);
             System.out.printf("  %s offer sent%n", format);
         }
+
         var automatic = holderIsAutomatic();
-        Wait.EXCHANGE.require("%s credential exchange with %s".formatted(format, holder.name()),
-                () -> done(threadId, automatic));
+        var what = "%s credential exchange with %s".formatted(format, holder.name());
+        Wait.EXCHANGE.require(what, () -> done(threadId, automatic));
         System.out.printf("  %s credential issued%n", format);
     }
 
     private Optional<String> inFlightThread() {
-        var unfinished = issuer.issueCredential().records(connectionId, "issuer", null).stream()
+        var unfinished = issuer.issueCredential().records(connectionId, "issuer", null)
+                .stream()
                 .filter(r -> r.offers(format))
                 .filter(r -> UNFINISHED.contains(r.state()));
         return Recorded.newest(unfinished).map(CredExRecord::threadId);
@@ -62,10 +65,13 @@ record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectio
         var holderRecord = record(holder, threadId);
         var holderState = holderRecord.state();
         var issuerState = record(issuer, threadId).state();
+
         if (holderState.equals("abandoned") || issuerState.equals("abandoned")) {
             throw Fail.ofExchangeAbandoned(holder.name(), holderState, issuerState);
         }
+
         if (holderState.equals("done") && issuerState.equals("done")) return true;
+
         if (!holderIsAutomatic) {
             switch (holderState) {
                 case "offer-received" -> holder.issueCredential().sendRequest(holderRecord.credExId());

@@ -17,8 +17,13 @@ public final class PresentProof {
 
     /// GET /present-proof-2.0/records, filtered by the parameters that are not null
     public List<PresExRecord> records(String role, String connectionId, String state) {
-        var query = Query.of("role", role, "connection_id", connectionId, "state", state);
-        return Json.list(rest.get("/present-proof-2.0/records%s".formatted(query)).path("results"), PresExRecord.class);
+        var query = Query.of(
+                "role", role,
+                "connection_id", connectionId,
+                "state", state
+        );
+        var response = rest.get("/present-proof-2.0/records%s".formatted(query));
+        return Json.list(response.path("results"), PresExRecord.class);
     }
 
     /// POST /present-proof-2.0/records/{id}/send-presentation

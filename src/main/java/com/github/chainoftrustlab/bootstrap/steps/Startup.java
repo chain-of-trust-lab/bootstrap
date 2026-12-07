@@ -13,15 +13,18 @@ public enum Startup {
         var ledger = context.ledger();
         System.out.printf("Waiting for ledger %s...%n", ledger.host());
         Wait.STARTUP.require("ledger %s".formatted(ledger.host()), () -> ready(ledger));
+
         for (var agent : context.agents().values()) {
             System.out.printf("Waiting for agent %s...%n", agent.host());
             Wait.STARTUP.require("agent %s".formatted(agent.name()), () -> ready(agent));
         }
+
         return new Stage.Started(context);
     }
 
     private static boolean ready(LedgerAdmin ledger) {
         var response = ledger.status();
+
         try {
             return response.ok() && response.json().path("ready").asBoolean(false);
         } catch (Fail _) {
@@ -32,7 +35,9 @@ public enum Startup {
     /// a rejected API key will not get better by waiting, so it fails at once
     private static boolean ready(AgentAdmin agent) {
         var status = agent.server().status().status();
+
         if (status == 401) throw Fail.ofApiKeyRejected(agent.name());
+
         return status == 200;
     }
 }

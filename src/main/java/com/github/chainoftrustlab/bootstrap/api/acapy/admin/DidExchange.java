@@ -13,7 +13,11 @@ public final class DidExchange {
 
     /// POST /didexchange/create-request: requests a connection to a public DID, with the agent's own public DID on it
     public void createRequest(String theirPublicDid, String alias) {
-        var query = Query.of("their_public_did", theirPublicDid, "use_public_did", "true", "alias", alias);
+        var query = Query.of(
+                "their_public_did", theirPublicDid,
+                "use_public_did", "true",
+                "alias", alias
+        );
         rest.post("/didexchange/create-request%s".formatted(query), null);
     }
 }

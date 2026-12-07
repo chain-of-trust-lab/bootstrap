@@ -17,7 +17,10 @@ final class RoleCredentials {
 
     /// the holder's AnonCreds credential with this role under this credential definition
     static Optional<AnonCredsCredential> anoncreds(AgentAdmin holder, String credDefId, String role) {
-        var wql = obj("cred_def_id", credDefId, "attr::role::value", role);
+        var wql = obj(
+                "cred_def_id", credDefId,
+                "attr::role::value", role
+        );
         return holder.credentials().get(wql).stream().findFirst();
     }
 

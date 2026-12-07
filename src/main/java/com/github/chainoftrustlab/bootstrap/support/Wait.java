@@ -7,8 +7,10 @@ import java.util.function.BooleanSupplier;
 public record Wait(int timeoutSeconds, int intervalSeconds) {
     /// the ledger and the agents after a rebuild
     public static final Wait STARTUP = new Wait(900, 10);
+
     /// a connection, a credential exchange or a role registration
     public static final Wait EXCHANGE = new Wait(180, 3);
+
     /// the time the other agent gets to show an existing connection before it is stale
     public static final Wait STALE = new Wait(15, 3);
 
@@ -23,6 +25,7 @@ public record Wait(int timeoutSeconds, int intervalSeconds) {
         while (!done.getAsBoolean()) {
             if (System.nanoTime() > deadline) return false;
             System.out.printf("  waiting for %s...%n", what);
+
             try {
                 Thread.sleep(Duration.ofSeconds(intervalSeconds));
             } catch (InterruptedException _) {

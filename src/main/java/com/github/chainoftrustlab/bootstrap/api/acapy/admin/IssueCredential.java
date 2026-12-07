@@ -24,8 +24,13 @@ public final class IssueCredential {
 
     /// GET /issue-credential-2.0/records, filtered by the parameters that are not null
     public List<CredExRecord> records(String connectionId, String role, String threadId) {
-        var query = Query.of("connection_id", connectionId, "role", role, "thread_id", threadId);
-        return Json.list(rest.get("/issue-credential-2.0/records%s".formatted(query)).path("results"), CredExRecord.Result.class)
+        var query = Query.of(
+                "connection_id", connectionId,
+                "role", role,
+                "thread_id", threadId
+        );
+        var response = rest.get("/issue-credential-2.0/records%s".formatted(query));
+        return Json.list(response.path("results"), CredExRecord.Result.class)
                 .stream()
                 .map(CredExRecord.Result::credExRecord)
                 .toList();

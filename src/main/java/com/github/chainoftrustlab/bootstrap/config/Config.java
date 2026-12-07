@@ -33,8 +33,13 @@ public record Config(String ledgerHost, String agentsDomain, Path outputDir, Sor
         } catch (IOException _) {
             throw Fail.ofMissingAdminKeys();
         }
-        return new Config(options.get("--ledger-host"), options.get("--agents-domain"),
-                Path.of(options.get("--output-dir")), keys);
+
+        return new Config(
+                options.get("--ledger-host"),
+                options.get("--agents-domain"),
+                Path.of(options.get("--output-dir")),
+                keys
+        );
     }
 
     @Override

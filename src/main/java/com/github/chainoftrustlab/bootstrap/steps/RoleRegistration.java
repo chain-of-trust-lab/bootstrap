@@ -21,21 +21,25 @@ public enum RoleRegistration {
         var ledger = connected.ledger();
         var issuerDid = ledger.issuerDid();
         var project = context.project();
+
         for (var entry : connected.connectionIds().entrySet()) {
             var agent = context.agent(entry.getKey());
             var connectionId = entry.getValue();
             var role = Role.of(agent.name());
             var subject = context.publicDid(agent.name()).sov();
+
             System.out.printf("%s: %s role on %s%n", agent.name(), role.term(), Context.PROJECT);
-            BooleanSupplier registered = () -> RoleCredentials.jsonLd(project, subject, role.term(), issuerDid)
-                    .isPresent();
+            BooleanSupplier registered = () -> RoleCredentials.jsonLd(project, subject, role.term(), issuerDid).isPresent();
+
             if (registered.getAsBoolean()) {
                 System.out.println("  role registered");
                 continue;
             }
+
             if (ledger.issuerDidChanged()) {
                 throw Fail.ofIssuerDidChanged(Context.PROJECT);
             }
+
             // RoleIssuance checked that the agent holds it
             var recordId = RoleCredentials.jsonLd(agent, subject, role.term(), issuerDid)
                     .orElseThrow()
@@ -46,6 +50,7 @@ public enum RoleRegistration {
                         presentRole(agent, connectionId, subject, recordId);
                         return false;
                     });
+
             if (!done) {
                 throw Fail.ofRoleNotRegistered(Context.PROJECT, role.term(), agent.name(),
                         Wait.EXCHANGE.timeoutSeconds(), lastPresentationOutcome(agent, connectionId),
@@ -66,8 +71,15 @@ public enum RoleRegistration {
     /// signed with the agent's own DID, presenting exactly its role credential
     private static void sendPresentation(AgentAdmin agent, PresExRecord request, String subject, String recordId) {
         var descriptor = request.roleDescriptor().orElseThrow();
-        agent.presentProof().sendPresentation(request.presExId(),
-                obj("dif", obj("issuer_id", subject, "record_ids", obj(descriptor, List.of(recordId)))));
+
+        var recordIds = obj(descriptor, List.of(recordId));
+        var dif = obj(
+                "issuer_id", subject,
+                "record_ids", recordIds
+        );
+        var body = obj("dif", dif);
+
+        agent.presentProof().sendPresentation(request.presExId(), body);
         System.out.println("  role presented");
     }
 

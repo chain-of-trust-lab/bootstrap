@@ -31,12 +31,19 @@ public record PresExRecord(
     /// the id of the input descriptor if the record requests exactly one RoleCredential. The bootstrap leaves other
     /// requests alone
     public Optional<String> roleDescriptor() {
-        var descriptors = byFormat.path("pres_request").path("dif").path("presentation_definition")
+        var descriptors = byFormat
+                .path("pres_request")
+                .path("dif")
+                .path("presentation_definition")
                 .path("input_descriptors");
+
         if (descriptors.size() != 1) return Optional.empty();
+
         var descriptor = descriptors.path(0);
-        var asksForRole = Json.each(descriptor.path("schema"))
+        var asksForRole = Json
+                .each(descriptor.path("schema"))
                 .anyMatch(s -> s.path("uri").asText().equals(Vocabulary.ROLE_TYPE));
+
         return asksForRole ? Optional.ofNullable(descriptor.path("id").asText(null)) : Optional.empty();
     }
 }

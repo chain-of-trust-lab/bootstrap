@@ -14,10 +14,17 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 
 /// What the steps of one run share: the configuration, the admin APIs and the output files.
-public record Context(Config config, LedgerAdmin ledger, SortedMap<String, AgentAdmin> agents, LedgerIdsFile ledgerIds,
-        RoleCredentialsFile roleCredentials, ProjectConnectionsFile projectConnections) {
+public record Context(
+        Config config,
+        LedgerAdmin ledger,
+        SortedMap<String, AgentAdmin> agents,
+        LedgerIdsFile ledgerIds,
+        RoleCredentialsFile roleCredentials,
+        ProjectConnectionsFile projectConnections
+) {
     /// issues every role credential; it holds no role itself
     public static final String ISSUER = "organization";
+
     /// holds the run's provenance credentials; every other holder issues them
     public static final String PROJECT = Role.RELEASE_CUSTODIAN.agent();
 
@@ -26,8 +33,14 @@ public record Context(Config config, LedgerAdmin ledger, SortedMap<String, Agent
         var agents = new TreeMap<String, AgentAdmin>();
         config.adminKeys().forEach((name, key) -> agents.put(name, new AgentAdmin(name, config.agentsDomain(), key)));
         var outputDir = config.outputDir();
-        var context = new Context(config, new LedgerAdmin(config.ledgerHost()), Collections.unmodifiableSortedMap(agents),
-                LedgerIdsFile.in(outputDir), RoleCredentialsFile.in(outputDir), ProjectConnectionsFile.in(outputDir));
+        var context = new Context(
+                config,
+                new LedgerAdmin(config.ledgerHost()),
+                Collections.unmodifiableSortedMap(agents),
+                LedgerIdsFile.in(outputDir),
+                RoleCredentialsFile.in(outputDir),
+                ProjectConnectionsFile.in(outputDir)
+        );
         context.issuer();
         return context;
     }

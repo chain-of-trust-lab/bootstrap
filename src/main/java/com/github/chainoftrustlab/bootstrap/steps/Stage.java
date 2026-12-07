@@ -16,8 +16,7 @@ public sealed interface Stage {
     record Issued(Context context, LedgerSetup.Result ledger) implements Stage {}
 
     /// @param connectionIds the connection to the project agent on each issuing agent's side, by agent
-    record Connected(Context context, LedgerSetup.Result ledger, SequencedMap<String, String> connectionIds)
-            implements Stage {}
+    record Connected(Context context, LedgerSetup.Result ledger, SequencedMap<String, String> connectionIds) implements Stage {}
 
     /// the project agent holds the role of every issuing agent
     record Registered(Context context) implements Stage {}

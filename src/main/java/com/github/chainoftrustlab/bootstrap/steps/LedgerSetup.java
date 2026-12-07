@@ -42,10 +42,12 @@ public enum LedgerSetup {
     private static String ensureSchema(AgentAdmin issuer, Did issuerDid) {
         var schemas = issuer.schemas();
         var existing = firstOnLedger(schemas.created(issuerDid.id(), SCHEMA_NAME, SCHEMA_VERSION), schemas::get);
+
         if (existing.isPresent()) {
             System.out.printf("Schema exists: %s%n", existing.get());
             return existing.get();
         }
+
         var schemaId = schemas.post(SCHEMA_NAME, SCHEMA_VERSION, SCHEMA_ATTRIBUTES);
         System.out.printf("Schema created: %s%n", schemaId);
         return schemaId;

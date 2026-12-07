@@ -30,9 +30,11 @@ final class Connector {
             System.out.printf("  removed %d stale connection(s): %s does not know them (recreated?)%n", stale.size(), to.name());
         }
         from.didExchange().createRequest(toDid.sov(), to.name());
+
         System.out.println("  connection requested");
         Wait.EXCHANGE.require("connection from %s to %s".formatted(from.name(), to.name()), () -> isActive(from, toDid));
         Wait.EXCHANGE.require("%s to see %s on the connection".formatted(to.name(), fromDid), () -> sees(to, fromDid));
+
         return newest(from, toDid)
                 .orElseThrow()
                 .connectionId();
