@@ -2,7 +2,7 @@ package com.github.chainoftrustlab.bootstrap.testing;
 
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.config.Config;
-import com.github.chainoftrustlab.bootstrap.steps.Context;
+import com.github.chainoftrustlab.bootstrap.setup.Context;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

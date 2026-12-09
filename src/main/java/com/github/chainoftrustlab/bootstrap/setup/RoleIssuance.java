@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
@@ -38,7 +38,7 @@ public enum RoleIssuance {
         }
     }
 
-    public Stage.Issued run(Stage.OnLedger onLedger) {
+    public Progress.Issued run(Progress.OnLedger onLedger) {
         var context = onLedger.context();
         var ledger = onLedger.ledger();
         var issuer = context.issuer();
@@ -56,7 +56,7 @@ public enum RoleIssuance {
         }
 
         context.roleCredentials().write(ledger.issuerDid(), ledger.credDefId(), holders);
-        return new Stage.Issued(context, ledger);
+        return new Progress.Issued(context, ledger);
     }
 
     private static AnonCredsCredential ensureAnoncreds(AgentAdmin issuer, LedgerSetup.Result ledger, Holder holder, Role role,

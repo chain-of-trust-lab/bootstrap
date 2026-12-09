@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.support.Fail;

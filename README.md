@@ -23,10 +23,10 @@ echo '{"organization": "<admin api key>", "maintainer": "...", ...}' |
 The agent `<name>` is at `http://<name>.<domain>`. bootstrap reads the admin API keys from stdin, so they never show up
 in a process list, and it never prints them. It needs Java 25 or later.
 
-## Steps
+## Setup
 
-`Main` runs five steps as a pipeline. Each step takes what the step before it returns. The steps reuse existing
-connections and credentials, and they resume an interrupted exchange. The calls listed for each step are the
+`Main` runs the setup as a pipeline of five parts. Each part takes what the part before it returns. The parts reuse
+existing connections and credentials, and they resume an interrupted exchange. The calls listed for each part are the
 [admin API methods](#admin-api).
 
 1. **Startup** waits until the ledger and every agent answer.
@@ -36,7 +36,7 @@ connections and credentials, and they resume an interrupted exchange. The calls 
    It calls the organization's `ledger().didVerkey`, `schemas().created / get / post` and
    `credentialDefinitions().created / get / post`.
 3. **RoleIssuance** connects the organization to every agent and issues each agent its role credential, as AnonCreds
-   and as W3C JSON-LD. When an agent does not accept and store credentials by itself, the step acts as that agent's
+   and as W3C JSON-LD. When an agent does not accept and store credentials by itself, the bootstrap acts as that agent's
    controller. It writes `role-credentials.json`.
    It calls the organization's `connections().get / delete`, `didExchange().createRequest` and
    `issueCredential().records / sendOffer`. It calls the holder's `connections().get`, `credentials().get / w3c`,
@@ -62,13 +62,13 @@ connections and credentials, and they resume an interrupted exchange. The calls 
 ## Code
 
 ```
-Main            entry point: the steps as a pipeline
+Main            entry point: the setup as a pipeline
 config/         options and the keys from stdin
 domain/         Did, Role, ActorType, Vocabulary
 api/http/       RestClient, Query, Response: used only by the admin clients
 api/ledger/     LedgerAdmin
 api/acapy/      AgentAdmin and its endpoint groups (admin/), the records ACA-Py answers with (dto/)
-steps/          the steps, Context, Stage, and their helpers Connector, CredentialExchange, RoleCredentials
+setup/          the setup parts, Context, Progress, and their helpers Connector, CredentialExchange, RoleCredentials
 output/         one class per JSON file written
 support/        Json, Wait, Check, Fail (every failure message)
 ```

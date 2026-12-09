@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
@@ -52,7 +52,7 @@ class StartupTest {
         var actual = target.run(context);
 
         // then
-        then(actual).isEqualTo(new Stage.Started(context));
+        then(actual).isEqualTo(new Progress.Started(context));
         then(time.elapsed()).isZero();
     }
 

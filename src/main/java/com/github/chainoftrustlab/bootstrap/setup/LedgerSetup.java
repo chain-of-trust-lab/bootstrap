@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
@@ -18,7 +18,7 @@ public enum LedgerSetup {
 
     public record Result(Did issuerDid, String schemaId, String credDefId, boolean issuerDidChanged) {}
 
-    public Stage.OnLedger run(Stage.Started started) {
+    public Progress.OnLedger run(Progress.Started started) {
         var context = started.context();
         var issuer = context.issuer();
         var issuerDid = context.publicDid(Context.ISSUER);
@@ -31,7 +31,7 @@ public enum LedgerSetup {
         var ledgerIds = context.ledgerIds();
         var issuerDidChanged = !ledgerIds.previousIssuerDid().equals(issuerDid.id());
         ledgerIds.write(context.config().ledgerHost(), issuerDid, schemaId, credDefId);
-        return new Stage.OnLedger(context, new Result(issuerDid, schemaId, credDefId, issuerDidChanged));
+        return new Progress.OnLedger(context, new Result(issuerDid, schemaId, credDefId, issuerDidChanged));
     }
 
     private static String ensureSchema(AgentAdmin issuer, Did issuerDid) {

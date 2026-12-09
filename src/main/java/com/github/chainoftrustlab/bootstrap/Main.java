@@ -1,13 +1,13 @@
 package com.github.chainoftrustlab.bootstrap;
 
 import com.github.chainoftrustlab.bootstrap.config.Config;
-import com.github.chainoftrustlab.bootstrap.steps.Context;
-import com.github.chainoftrustlab.bootstrap.steps.LedgerSetup;
-import com.github.chainoftrustlab.bootstrap.steps.ProjectConnections;
-import com.github.chainoftrustlab.bootstrap.steps.RoleIssuance;
-import com.github.chainoftrustlab.bootstrap.steps.RoleRegistration;
-import com.github.chainoftrustlab.bootstrap.steps.Stage;
-import com.github.chainoftrustlab.bootstrap.steps.Startup;
+import com.github.chainoftrustlab.bootstrap.setup.Context;
+import com.github.chainoftrustlab.bootstrap.setup.LedgerSetup;
+import com.github.chainoftrustlab.bootstrap.setup.Progress;
+import com.github.chainoftrustlab.bootstrap.setup.ProjectConnections;
+import com.github.chainoftrustlab.bootstrap.setup.RoleIssuance;
+import com.github.chainoftrustlab.bootstrap.setup.RoleRegistration;
+import com.github.chainoftrustlab.bootstrap.setup.Startup;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.function.Function;
@@ -25,7 +25,7 @@ public final class Main {
     }
 
     static void run(Config config, Wait.Time time) {
-        Function<Context, Stage.Started> start = Startup.INSTANCE::run;
+        Function<Context, Progress.Started> start = Startup.INSTANCE::run;
         start
                 .andThen(LedgerSetup.INSTANCE::run)
                 .andThen(RoleIssuance.INSTANCE::run)

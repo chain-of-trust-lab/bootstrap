@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
@@ -72,7 +72,7 @@ class RoleRegistrationTest {
         var actual = target.run(connected(false));
 
         // then
-        then(actual).isInstanceOf(Stage.Registered.class);
+        then(actual).isInstanceOf(Progress.Registered.class);
         then(acapy.calls("build", "GET", RECORDS)).isEmpty();
     }
 
@@ -129,11 +129,11 @@ class RoleRegistrationTest {
         );
     }
 
-    private Stage.Connected connected(boolean issuerDidChanged) {
+    private Progress.Connected connected(boolean issuerDidChanged) {
         var context = acapy.context(outputDir, "organization", "build", "project");
         var ledger = new LedgerSetup.Result(new Did("DidO"), "S1", "D1", issuerDidChanged);
         var connectionIds = new LinkedHashMap<String, String>();
         connectionIds.put("build", "c1");
-        return new Stage.Connected(context, ledger, connectionIds);
+        return new Progress.Connected(context, ledger, connectionIds);
     }
 }

@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.output.ProjectConnectionsFile.Connection;
@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 public enum ProjectConnections {
     INSTANCE;
 
-    public Stage.Connected run(Stage.Issued issued) {
+    public Progress.Connected run(Progress.Issued issued) {
         var context = issued.context();
         var project = context.project();
         var projectDid = context.publicDid(Context.PROJECT);
@@ -27,6 +27,6 @@ public enum ProjectConnections {
         }
 
         context.projectConnections().write(projectDid, connections);
-        return new Stage.Connected(context, issued.ledger(), connectionIds);
+        return new Progress.Connected(context, issued.ledger(), connectionIds);
     }
 }

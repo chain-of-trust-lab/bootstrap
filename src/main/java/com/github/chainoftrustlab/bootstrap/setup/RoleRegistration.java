@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.api.acapy.dto.PresExRecord;
@@ -14,7 +14,7 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 public enum RoleRegistration {
     INSTANCE;
 
-    public Stage.Registered run(Stage.Connected connected) {
+    public Progress.Registered run(Progress.Connected connected) {
         var context = connected.context();
         var ledger = connected.ledger();
         var issuerDid = ledger.issuerDid();
@@ -56,7 +56,7 @@ public enum RoleRegistration {
             }
             System.out.println("  role registered");
         }
-        return new Stage.Registered(context);
+        return new Progress.Registered(context);
     }
 
     private static void presentRole(AgentAdmin agent, String connectionId, String subject, String recordId) {

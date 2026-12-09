@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
@@ -25,13 +25,13 @@ class LedgerSetupTest {
     private Path outputDir;
 
     private StubAcaPy acapy;
-    private Stage.Started started;
+    private Progress.Started started;
     private final LedgerSetup target = LedgerSetup.INSTANCE;
 
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        started = new Stage.Started(acapy.context(outputDir, "organization"));
+        started = new Progress.Started(acapy.context(outputDir, "organization"));
         acapy.on("organization", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidO\"}}"));
         acapy.on("organization", "GET", "/ledger/did-verkey", Reply.ok("{\"verkey\": \"V1\"}"));
     }

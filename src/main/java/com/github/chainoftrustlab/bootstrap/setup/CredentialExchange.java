@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;

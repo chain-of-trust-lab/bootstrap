@@ -1,4 +1,4 @@
-package com.github.chainoftrustlab.bootstrap.steps;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.api.ledger.LedgerAdmin;
@@ -8,7 +8,7 @@ import com.github.chainoftrustlab.bootstrap.support.Wait;
 public enum Startup {
     INSTANCE;
 
-    public Stage.Started run(Context context) {
+    public Progress.Started run(Context context) {
         var wait = Wait.startup(context.time());
         var ledger = context.ledger();
         System.out.printf("Waiting for ledger %s...%n", ledger.host());
@@ -19,7 +19,7 @@ public enum Startup {
             wait.require("agent %s".formatted(agent.name()), () -> ready(agent));
         }
 
-        return new Stage.Started(context);
+        return new Progress.Started(context);
     }
 
     private static boolean ready(LedgerAdmin ledger) {
