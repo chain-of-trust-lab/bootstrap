@@ -68,7 +68,8 @@ domain/         Did, Role, ActorType, RoleCredential, Vocabulary
 api/http/       RestClient, Query, Response: used only by the admin clients
 api/ledger/     LedgerAdmin
 api/acapy/      AgentAdmin and its endpoint groups (admin/), the records ACA-Py answers with (dto/)
-setup/          the setup parts, Context, Progress, Actors, and their helpers Connector, CredentialExchange, RoleCredentials
+setup/          the setup parts, Context, Progress, Actors, and their helpers Connector, CredentialExchange,
+                RoleCredentials, RolePresentation
 output/         one class per JSON file written
 support/        Json, Wait, Check, Fail (every failure message)
 ```
