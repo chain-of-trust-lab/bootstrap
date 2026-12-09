@@ -47,6 +47,7 @@ class RoleTest {
 
     private static Stream<Arguments> test2() {
         return Stream.of(
+                Arguments.of("organization", Role.ORGANIZATION_ISSUER),
                 Arguments.of("maintainer", Role.AUTHORIZED_MAINTAINER),
                 Arguments.of("deploy", Role.DEPLOY_GATE),
                 Arguments.of("project", Role.RELEASE_CUSTODIAN)
@@ -57,13 +58,13 @@ class RoleTest {
     @Test
     void test3() {
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> Role.of("organization"));
+        var actual = catchThrowableOfType(Fail.class, () -> Role.of("ledger"));
 
         // then
-        then(actual).hasMessage(Fail.ofNoRoleForAgent("organization").getMessage());
+        then(actual).hasMessage(Fail.ofNoRoleForAgent("ledger").getMessage());
     }
 
-    @DisplayName("T4. WHEN ISSUANCE_ORDER, THEN every role once, the people first and the project agent last")
+    @DisplayName("T4. WHEN ISSUANCE_ORDER, THEN every role but the Organization Issuer once, the people first and the project agent last")
     @Test
     void test4() {
         // when
@@ -79,6 +80,6 @@ class RoleTest {
                 Role.DEPLOY_GATE,
                 Role.RELEASE_CUSTODIAN
         );
-        then(actual).containsExactlyInAnyOrder(Role.values());
+        then(actual).hasSize(Role.values().length - 1);
     }
 }

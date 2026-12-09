@@ -3,7 +3,6 @@ package com.github.chainoftrustlab.bootstrap.setup;
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.api.ledger.LedgerAdmin;
 import com.github.chainoftrustlab.bootstrap.config.Config;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.output.LedgerIdsFile;
 import com.github.chainoftrustlab.bootstrap.output.ProjectConnectionsFile;
@@ -23,15 +22,14 @@ public record Context(
         ProjectConnectionsFile projectConnections,
         Wait.Time time
 ) {
-    public static final String ISSUER = "organization";
-
-    public static final String PROJECT = Role.RELEASE_CUSTODIAN.agent();
-
     public static Context of(Config config, Wait.Time time) {
+        var issuer = Role.ORGANIZATION_ISSUER.agent();
+        if (!config.adminKeys().containsKey(issuer)) throw Fail.ofUnknownAgent(issuer);
+
         var agents = new TreeMap<String, AgentAdmin>();
         config.adminKeys().forEach((name, key) -> agents.put(name, new AgentAdmin(name, config.agentsDomain(), key)));
         var outputDir = config.outputDir();
-        var context = new Context(
+        return new Context(
                 config,
                 new LedgerAdmin(config.ledgerHost()),
                 Collections.unmodifiableSortedMap(agents),
@@ -40,27 +38,5 @@ public record Context(
                 ProjectConnectionsFile.in(outputDir),
                 time
         );
-        context.issuer();
-        return context;
-    }
-
-    public AgentAdmin agent(String name) {
-        var agent = agents.get(name);
-        if (agent == null) throw Fail.ofUnknownAgent(name);
-        return agent;
-    }
-
-    public Did publicDid(String name) {
-        var did = agent(name).wallet().didPublic();
-        if (did.isEmpty()) throw Fail.ofNoPublicDid(name);
-        return new Did(did);
-    }
-
-    public AgentAdmin issuer() {
-        return agent(ISSUER);
-    }
-
-    public AgentAdmin project() {
-        return agent(PROJECT);
     }
 }

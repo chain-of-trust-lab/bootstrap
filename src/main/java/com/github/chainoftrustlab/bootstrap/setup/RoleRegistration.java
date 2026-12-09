@@ -3,7 +3,6 @@ package com.github.chainoftrustlab.bootstrap.setup;
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.api.acapy.dto.PresExRecord;
 import com.github.chainoftrustlab.bootstrap.api.acapy.dto.Recorded;
-import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.List;
@@ -16,19 +15,21 @@ public enum RoleRegistration {
 
     public Progress.Registered run(Progress.Connected connected) {
         var context = connected.context();
+        var actors = connected.actors();
         var ledger = connected.ledger();
         var issuerDid = ledger.issuerDid();
-        var project = context.project();
+        var custodian = actors.custodian();
         var wait = Wait.exchange(context.time());
 
         for (var entry : connected.connectionIds().entrySet()) {
-            var agent = context.agent(entry.getKey());
+            var holder = actors.of(entry.getKey());
+            var agent = holder.agent();
             var connectionId = entry.getValue();
-            var role = Role.of(agent.name());
-            var subject = context.publicDid(agent.name()).sov();
+            var role = holder.role();
+            var subject = holder.did().sov();
 
-            System.out.printf("%s: %s role on %s%n", agent.name(), role.term(), Context.PROJECT);
-            BooleanSupplier registered = () -> RoleCredentials.jsonLd(project, subject, role.term(), issuerDid).isPresent();
+            System.out.printf("%s: %s role on %s%n", holder.name(), role.term(), custodian.name());
+            BooleanSupplier registered = () -> RoleCredentials.jsonLd(custodian.agent(), subject, role.term(), issuerDid).isPresent();
 
             if (registered.getAsBoolean()) {
                 System.out.println("  role registered");
@@ -36,13 +37,13 @@ public enum RoleRegistration {
             }
 
             if (ledger.issuerDidChanged()) {
-                throw Fail.ofIssuerDidChanged(Context.PROJECT);
+                throw Fail.ofIssuerDidChanged(custodian.name());
             }
 
             var recordId = RoleCredentials.jsonLd(agent, subject, role.term(), issuerDid)
                     .orElseThrow()
                     .recordId();
-            boolean done = wait.until("%s to register the role of %s".formatted(Context.PROJECT, agent.name()),
+            boolean done = wait.until("%s to register the role of %s".formatted(custodian.name(), holder.name()),
                     () -> {
                         if (registered.getAsBoolean()) return true;
                         presentRole(agent, connectionId, subject, recordId);
@@ -50,13 +51,13 @@ public enum RoleRegistration {
                     });
 
             if (!done) {
-                throw Fail.ofRoleNotRegistered(Context.PROJECT, role.term(), agent.name(),
+                throw Fail.ofRoleNotRegistered(custodian.name(), role.term(), holder.name(),
                         wait.timeoutSeconds(), lastPresentationOutcome(agent, connectionId),
                         context.config().agentsDomain());
             }
             System.out.println("  role registered");
         }
-        return new Progress.Registered(context);
+        return new Progress.Registered(context, actors);
     }
 
     private static void presentRole(AgentAdmin agent, String connectionId, String subject, String recordId) {

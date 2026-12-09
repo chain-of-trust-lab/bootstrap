@@ -20,18 +20,18 @@ public enum LedgerSetup {
 
     public Progress.OnLedger run(Progress.Started started) {
         var context = started.context();
-        var issuer = context.issuer();
-        var issuerDid = context.publicDid(Context.ISSUER);
+        var issuer = started.actors().issuer();
+        var issuerDid = issuer.did();
         System.out.printf("Issuer DID: %s%n", issuerDid);
 
-        if (issuer.ledger().didVerkey(issuerDid.id()).isEmpty()) throw Fail.ofDidNotOnLedger(issuer.name(), issuerDid);
-        var schemaId = ensureSchema(issuer, issuerDid);
-        var credDefId = ensureCredDef(issuer, issuerDid, schemaId);
+        if (issuer.agent().ledger().didVerkey(issuerDid.id()).isEmpty()) throw Fail.ofDidNotOnLedger(issuer.name(), issuerDid);
+        var schemaId = ensureSchema(issuer.agent(), issuerDid);
+        var credDefId = ensureCredDef(issuer.agent(), issuerDid, schemaId);
 
         var ledgerIds = context.ledgerIds();
         var issuerDidChanged = !ledgerIds.previousIssuerDid().equals(issuerDid.id());
         ledgerIds.write(context.config().ledgerHost(), issuerDid, schemaId, credDefId);
-        return new Progress.OnLedger(context, new Result(issuerDid, schemaId, credDefId, issuerDidChanged));
+        return new Progress.OnLedger(context, started.actors(), new Result(issuerDid, schemaId, credDefId, issuerDidChanged));
     }
 
     private static String ensureSchema(AgentAdmin issuer, Did issuerDid) {

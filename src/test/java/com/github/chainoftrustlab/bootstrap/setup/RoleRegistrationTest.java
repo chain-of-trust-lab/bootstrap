@@ -1,6 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
@@ -49,7 +50,6 @@ class RoleRegistrationTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        acapy.on("build", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidBuild\"}}"));
         acapy.on("build", "POST", "/credentials/w3c", Reply.ok("{\"results\": [%s]}".formatted(ROLE_CREDENTIAL)));
         acapy.on("project", "POST", "/credentials/w3c", _ -> Reply.ok("{\"results\": [%s]}".formatted(String.join(",", projectHolds))));
         acapy.on("build", "GET", RECORDS, call -> Reply.ok("{\"results\": [%s]}".formatted(String.join(",", buildRecords.stream()
@@ -83,7 +83,7 @@ class RoleRegistrationTest {
         var actual = catchThrowableOfType(Fail.class, () -> target.run(connected(true)));
 
         // then
-        then(actual).hasMessage(Fail.ofIssuerDidChanged(Context.PROJECT).getMessage());
+        then(actual).hasMessage(Fail.ofIssuerDidChanged("project").getMessage());
     }
 
     @DisplayName("T3. GIVEN a role request, WHEN run, THEN presents the role credential signed with the agent's DID")
@@ -116,7 +116,7 @@ class RoleRegistrationTest {
         var actual = catchThrowableOfType(Fail.class, () -> target.run(connected(false)));
 
         // then
-        var expected = Fail.ofRoleNotRegistered(Context.PROJECT, "Builder", "build", 180, expectedOutcome, acapy.domain());
+        var expected = Fail.ofRoleNotRegistered("project", "Builder", "build", 180, expectedOutcome, acapy.domain());
         then(actual).hasMessage(expected.getMessage());
     }
 
@@ -132,8 +132,13 @@ class RoleRegistrationTest {
     private Progress.Connected connected(boolean issuerDidChanged) {
         var context = acapy.context(outputDir, "organization", "build", "project");
         var ledger = new LedgerSetup.Result(new Did("DidO"), "S1", "D1", issuerDidChanged);
-        var connectionIds = new LinkedHashMap<String, String>();
-        connectionIds.put("build", "c1");
-        return new Progress.Connected(context, ledger, connectionIds);
+        var actors = acapy.actors(
+                acapy.actor(Role.ORGANIZATION_ISSUER, "DidO"),
+                acapy.actor(Role.BUILDER, "DidBuild"),
+                acapy.actor(Role.RELEASE_CUSTODIAN, "DidProject")
+        );
+        var connectionIds = new LinkedHashMap<Role, String>();
+        connectionIds.put(Role.BUILDER, "c1");
+        return new Progress.Connected(context, actors, ledger, connectionIds);
     }
 }

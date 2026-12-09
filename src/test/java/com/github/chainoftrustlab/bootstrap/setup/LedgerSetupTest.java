@@ -1,6 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
@@ -31,8 +32,8 @@ class LedgerSetupTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        started = new Progress.Started(acapy.context(outputDir, "organization"));
-        acapy.on("organization", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidO\"}}"));
+        var actors = acapy.actors(acapy.actor(Role.ORGANIZATION_ISSUER, "DidO"));
+        started = new Progress.Started(acapy.context(outputDir, "organization"), actors);
         acapy.on("organization", "GET", "/ledger/did-verkey", Reply.ok("{\"verkey\": \"V1\"}"));
     }
 

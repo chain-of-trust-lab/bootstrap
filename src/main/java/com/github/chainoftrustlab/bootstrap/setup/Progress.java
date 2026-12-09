@@ -1,17 +1,25 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
+import com.github.chainoftrustlab.bootstrap.domain.Role;
 import java.util.SequencedMap;
 
 public sealed interface Progress {
     Context context();
 
-    record Started(Context context) implements Progress {}
+    Actors actors();
 
-    record OnLedger(Context context, LedgerSetup.Result ledger) implements Progress {}
+    record Started(Context context, Actors actors) implements Progress {}
 
-    record Issued(Context context, LedgerSetup.Result ledger) implements Progress {}
+    record OnLedger(Context context, Actors actors, LedgerSetup.Result ledger) implements Progress {}
 
-    record Connected(Context context, LedgerSetup.Result ledger, SequencedMap<String, String> connectionIds) implements Progress {}
+    record Issued(Context context, Actors actors, LedgerSetup.Result ledger) implements Progress {}
 
-    record Registered(Context context) implements Progress {}
+    record Connected(
+            Context context,
+            Actors actors,
+            LedgerSetup.Result ledger,
+            SequencedMap<Role, String> connectionIds
+    ) implements Progress {}
+
+    record Registered(Context context, Actors actors) implements Progress {}
 }

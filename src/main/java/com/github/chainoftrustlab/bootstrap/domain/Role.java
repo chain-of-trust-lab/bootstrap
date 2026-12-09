@@ -9,6 +9,7 @@ import static com.github.chainoftrustlab.bootstrap.domain.ActorType.SERVICE;
 import static com.github.chainoftrustlab.bootstrap.domain.ActorType.STAGE;
 
 public enum Role {
+    ORGANIZATION_ISSUER("organization", "Organization Issuer", SERVICE),
     AUTHORIZED_MAINTAINER("maintainer", "Authorized Maintainer", PERSON),
     RELEASE_APPROVER("approver", "Release Approver", PERSON),
     BUILDER("build", "Builder", STAGE),

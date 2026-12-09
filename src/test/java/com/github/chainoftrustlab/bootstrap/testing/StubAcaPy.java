@@ -2,6 +2,10 @@ package com.github.chainoftrustlab.bootstrap.testing;
 
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.config.Config;
+import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.bootstrap.domain.Role;
+import com.github.chainoftrustlab.bootstrap.setup.Actor;
+import com.github.chainoftrustlab.bootstrap.setup.Actors;
 import com.github.chainoftrustlab.bootstrap.setup.Context;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
 import com.sun.net.httpserver.HttpExchange;
@@ -53,6 +57,17 @@ public final class StubAcaPy implements AutoCloseable {
 
     public AgentAdmin admin(String agent) {
         return new AgentAdmin(agent, domain(), "key-%s".formatted(agent));
+    }
+
+    public Actor actor(Role role, String did) {
+        return new Actor(role, admin(role.agent()), new Did(did));
+    }
+
+    public Actors actors(Actor... actors) {
+        var byRole = new LinkedHashMap<Role, Actor>();
+        for (var actor : actors) byRole.put(actor.role(), actor);
+
+        return new Actors(byRole);
     }
 
     public String host(String agent) {

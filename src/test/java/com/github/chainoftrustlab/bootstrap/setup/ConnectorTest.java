@@ -1,7 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
@@ -23,8 +23,8 @@ class ConnectorTest {
     private final VirtualTime time = new VirtualTime();
 
     private StubAcaPy acapy;
-    private AgentAdmin from;
-    private AgentAdmin to;
+    private Actor from;
+    private Actor to;
 
     private final List<String> fromConnections = new ArrayList<>();
     private final List<String> toConnections = new ArrayList<>();
@@ -32,8 +32,8 @@ class ConnectorTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        from = acapy.admin("organization");
-        to = acapy.admin("build");
+        from = acapy.actor(Role.ORGANIZATION_ISSUER, FROM_DID.id());
+        to = acapy.actor(Role.BUILDER, TO_DID.id());
         acapy.on("organization", "GET", "/connections", _ -> connections(fromConnections));
         acapy.on("build", "GET", "/connections", _ -> connections(toConnections));
         acapy.on("organization", "POST", "/didexchange/create-request", _ -> {
@@ -52,7 +52,7 @@ class ConnectorTest {
     @Test
     void test1() {
         // when
-        var actual = Connector.connect(from, FROM_DID, to, TO_DID, time);
+        var actual = Connector.connect(from, to, time);
 
         // then
         then(actual).isEqualTo("c1");
@@ -69,7 +69,7 @@ class ConnectorTest {
         toConnections.add(connection("c0-build", FROM_DID));
 
         // when
-        var actual = Connector.connect(from, FROM_DID, to, TO_DID, time);
+        var actual = Connector.connect(from, to, time);
 
         // then
         then(actual).isEqualTo("c0");
@@ -88,7 +88,7 @@ class ConnectorTest {
         });
 
         // when
-        var actual = Connector.connect(from, FROM_DID, to, TO_DID, time);
+        var actual = Connector.connect(from, to, time);
 
         // then
         then(actual).isEqualTo("c1");
@@ -103,7 +103,7 @@ class ConnectorTest {
         acapy.on("build", "GET", "/connections", new Reply(503, "{}"));
 
         // when
-        var actual = Connector.sees(to, FROM_DID);
+        var actual = Connector.sees(to.agent(), FROM_DID);
 
         // then
         then(actual).isFalse();

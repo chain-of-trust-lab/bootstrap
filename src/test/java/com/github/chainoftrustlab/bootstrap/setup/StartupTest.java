@@ -1,5 +1,6 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
+import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
@@ -33,6 +34,8 @@ class StartupTest {
     void setup() {
         acapy = new StubAcaPy();
         context = acapy.context(time, outputDir, "organization", "build");
+        acapy.on("organization", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidO\"}}"));
+        acapy.on("build", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidBuild\"}}"));
     }
 
     @AfterEach
@@ -40,7 +43,7 @@ class StartupTest {
         acapy.close();
     }
 
-    @DisplayName("T1. GIVEN the ledger and every agent answer, WHEN run, THEN starts at once")
+    @DisplayName("T1. GIVEN the ledger and every agent answer, WHEN run, THEN starts at once with every actor")
     @Test
     void test1() {
         // given
@@ -52,7 +55,8 @@ class StartupTest {
         var actual = target.run(context);
 
         // then
-        then(actual).isEqualTo(new Progress.Started(context));
+        then(actual.context()).isEqualTo(context);
+        then(actual.actors().byRole()).containsOnlyKeys(Role.ORGANIZATION_ISSUER, Role.BUILDER);
         then(time.elapsed()).isZero();
     }
 

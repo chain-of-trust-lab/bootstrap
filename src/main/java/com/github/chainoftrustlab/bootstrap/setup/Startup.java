@@ -19,7 +19,7 @@ public enum Startup {
             wait.require("agent %s".formatted(agent.name()), () -> ready(agent));
         }
 
-        return new Progress.Started(context);
+        return new Progress.Started(context, Actors.resolve(context));
     }
 
     private static boolean ready(LedgerAdmin ledger) {

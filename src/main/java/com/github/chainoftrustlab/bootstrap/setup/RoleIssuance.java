@@ -41,22 +41,24 @@ public enum RoleIssuance {
     public Progress.Issued run(Progress.OnLedger onLedger) {
         var context = onLedger.context();
         var ledger = onLedger.ledger();
-        var issuer = context.issuer();
+        var actors = onLedger.actors();
+        var issuerActor = actors.issuer();
+        var issuer = issuerActor.agent();
         var time = context.time();
         var holders = new ArrayList<RoleCredentialsFile.Holder>();
         for (var role : Role.ISSUANCE_ORDER) {
-            var agent = context.agent(role.agent());
-            var did = context.publicDid(role.agent());
-            System.out.printf("%s (%s): %s, %s%n", agent.name(), did, role.anoncreds(), role.actorType().term());
+            var actor = actors.of(role);
+            var did = actor.did();
+            System.out.printf("%s (%s): %s, %s%n", actor.name(), did, role.anoncreds(), role.actorType().term());
 
-            var holder = new Holder(agent, did, Connector.connect(issuer, ledger.issuerDid(), agent, did, time));
+            var holder = new Holder(actor.agent(), did, Connector.connect(issuerActor, actor, time));
             var anoncreds = ensureAnoncreds(issuer, ledger, holder, role, time);
             var jsonLd = ensureJsonLd(issuer, ledger, holder, role, time);
             holders.add(new RoleCredentialsFile.Holder(holder.name(), did, holder.connectionId(), anoncreds, jsonLd));
         }
 
         context.roleCredentials().write(ledger.issuerDid(), ledger.credDefId(), holders);
-        return new Progress.Issued(context, ledger);
+        return new Progress.Issued(context, actors, ledger);
     }
 
     private static AnonCredsCredential ensureAnoncreds(AgentAdmin issuer, LedgerSetup.Result ledger, Holder holder, Role role,

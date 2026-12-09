@@ -29,8 +29,8 @@ in a process list, and it never prints them. It needs Java 25 or later.
 existing connections and credentials, and they resume an interrupted exchange. The calls listed for each part are the
 [admin API methods](#admin-api).
 
-1. **Startup** waits until the ledger and every agent answer.
-   It calls `LedgerAdmin.status()` and every agent's `server().status()`.
+1. **Startup** waits until the ledger and every agent answer, then resolves each agent's role and public DID once.
+   It calls `LedgerAdmin.status()` and every agent's `server().status()` and `wallet().didPublic()`.
 2. **LedgerSetup** registers the RoleCredential schema and credential definition through the organization agent, or
    reuses the ones on the current ledger. It writes `ledger-ids.json`.
    It calls the organization's `ledger().didVerkey`, `schemas().created / get / post` and
@@ -68,7 +68,7 @@ domain/         Did, Role, ActorType, Vocabulary
 api/http/       RestClient, Query, Response: used only by the admin clients
 api/ledger/     LedgerAdmin
 api/acapy/      AgentAdmin and its endpoint groups (admin/), the records ACA-Py answers with (dto/)
-setup/          the setup parts, Context, Progress, and their helpers Connector, CredentialExchange, RoleCredentials
+setup/          the setup parts, Context, Progress, Actors, and their helpers Connector, CredentialExchange, RoleCredentials
 output/         one class per JSON file written
 support/        Json, Wait, Check, Fail (every failure message)
 ```

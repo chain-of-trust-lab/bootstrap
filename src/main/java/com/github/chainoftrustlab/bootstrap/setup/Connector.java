@@ -8,32 +8,34 @@ import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 final class Connector {
     private Connector() {}
 
-    static String connect(AgentAdmin from, Did fromDid, AgentAdmin to, Did toDid, Wait.Time time) {
-        if (newest(from, toDid).isPresent()) {
-            if (Wait.stale(time).until("%s to show the existing connection".formatted(to.name()), () -> isActive(from, toDid) && sees(to, fromDid))) {
+    static String connect(Actor from, Actor to, Wait.Time time) {
+        if (newest(from.agent(), to.did()).isPresent()) {
+            BooleanSupplier bothShow = () -> isActive(from.agent(), to.did()) && sees(to.agent(), from.did());
+            if (Wait.stale(time).until("%s to show the existing connection".formatted(to.name()), bothShow)) {
                 System.out.println("  connection exists");
-                return newest(from, toDid)
+                return newest(from.agent(), to.did())
                         .orElseThrow()
                         .connectionId();
             }
-            var stale = usable(from, toDid);
+            var stale = usable(from.agent(), to.did());
             for (var connection : stale) {
-                from.connections().delete(connection.connectionId());
+                from.agent().connections().delete(connection.connectionId());
             }
             System.out.printf("  removed %d stale connection(s): %s does not know them (recreated?)%n", stale.size(), to.name());
         }
-        from.didExchange().createRequest(toDid.sov(), to.name());
+        from.agent().didExchange().createRequest(to.did().sov(), to.name());
 
         System.out.println("  connection requested");
         var exchange = Wait.exchange(time);
-        exchange.require("connection from %s to %s".formatted(from.name(), to.name()), () -> isActive(from, toDid));
-        exchange.require("%s to see %s on the connection".formatted(to.name(), fromDid), () -> sees(to, fromDid));
+        exchange.require("connection from %s to %s".formatted(from.name(), to.name()), () -> isActive(from.agent(), to.did()));
+        exchange.require("%s to see %s on the connection".formatted(to.name(), from.did()), () -> sees(to.agent(), from.did()));
 
-        return newest(from, toDid)
+        return newest(from.agent(), to.did())
                 .orElseThrow()
                 .connectionId();
     }

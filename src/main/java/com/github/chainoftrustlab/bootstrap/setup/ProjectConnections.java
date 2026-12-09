@@ -10,23 +10,21 @@ public enum ProjectConnections {
 
     public Progress.Connected run(Progress.Issued issued) {
         var context = issued.context();
-        var project = context.project();
-        var projectDid = context.publicDid(Context.PROJECT);
+        var actors = issued.actors();
+        var custodian = actors.custodian();
 
         var connections = new ArrayList<Connection>();
-        var connectionIds = new LinkedHashMap<String, String>();
+        var connectionIds = new LinkedHashMap<Role, String>();
         for (var role : Role.ISSUANCE_ORDER) {
             if (role == Role.RELEASE_CUSTODIAN) continue;
-            var name = role.agent();
-            var agent = context.agent(name);
-            var agentDid = context.publicDid(name);
-            System.out.printf("%s (%s) to %s (%s)%n", name, agentDid, Context.PROJECT, projectDid);
-            var connectionId = Connector.connect(agent, agentDid, project, projectDid, context.time());
-            connectionIds.put(name, connectionId);
-            connections.add(new Connection(name, agentDid, connectionId));
+            var actor = actors.of(role);
+            System.out.printf("%s (%s) to %s (%s)%n", actor.name(), actor.did(), custodian.name(), custodian.did());
+            var connectionId = Connector.connect(actor, custodian, context.time());
+            connectionIds.put(role, connectionId);
+            connections.add(new Connection(actor.name(), actor.did(), connectionId));
         }
 
-        context.projectConnections().write(projectDid, connections);
-        return new Progress.Connected(context, issued.ledger(), connectionIds);
+        context.projectConnections().write(custodian.did(), connections);
+        return new Progress.Connected(context, actors, issued.ledger(), connectionIds);
     }
 }
