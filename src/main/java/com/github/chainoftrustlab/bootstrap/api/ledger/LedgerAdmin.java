@@ -5,7 +5,6 @@ import com.github.chainoftrustlab.bootstrap.api.http.RestClient;
 import java.time.Duration;
 import java.util.Map;
 
-/// The web server of the ledger (VON network), at http://<host[:port]>.
 public final class LedgerAdmin {
     private final RestClient rest;
 
@@ -17,7 +16,6 @@ public final class LedgerAdmin {
         return rest.host();
     }
 
-    /// GET /status: may fail while the ledger starts
     public Response status() {
         return rest.tryGet("/status");
     }

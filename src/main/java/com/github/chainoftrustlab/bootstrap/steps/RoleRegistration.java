@@ -11,8 +11,6 @@ import java.util.function.BooleanSupplier;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-/// Answers project-controller's role request (present-proof v2, DIF) for each issuing agent, as its controller would,
-/// until the project agent holds the role.
 public enum RoleRegistration {
     INSTANCE;
 
@@ -21,6 +19,7 @@ public enum RoleRegistration {
         var ledger = connected.ledger();
         var issuerDid = ledger.issuerDid();
         var project = context.project();
+        var wait = Wait.exchange(context.time());
 
         for (var entry : connected.connectionIds().entrySet()) {
             var agent = context.agent(entry.getKey());
@@ -40,11 +39,10 @@ public enum RoleRegistration {
                 throw Fail.ofIssuerDidChanged(Context.PROJECT);
             }
 
-            // RoleIssuance checked that the agent holds it
             var recordId = RoleCredentials.jsonLd(agent, subject, role.term(), issuerDid)
                     .orElseThrow()
                     .recordId();
-            boolean done = Wait.EXCHANGE.until("%s to register the role of %s".formatted(Context.PROJECT, agent.name()),
+            boolean done = wait.until("%s to register the role of %s".formatted(Context.PROJECT, agent.name()),
                     () -> {
                         if (registered.getAsBoolean()) return true;
                         presentRole(agent, connectionId, subject, recordId);
@@ -53,7 +51,7 @@ public enum RoleRegistration {
 
             if (!done) {
                 throw Fail.ofRoleNotRegistered(Context.PROJECT, role.term(), agent.name(),
-                        Wait.EXCHANGE.timeoutSeconds(), lastPresentationOutcome(agent, connectionId),
+                        wait.timeoutSeconds(), lastPresentationOutcome(agent, connectionId),
                         context.config().agentsDomain());
             }
             System.out.println("  role registered");
@@ -61,14 +59,12 @@ public enum RoleRegistration {
         return new Stage.Registered(context);
     }
 
-    /// answers the newest role request on this connection, if there is one
     private static void presentRole(AgentAdmin agent, String connectionId, String subject, String recordId) {
         var roleRequests = requests(agent, connectionId, "request-received").stream()
                 .filter(r -> r.roleDescriptor().isPresent());
         Recorded.newest(roleRequests).ifPresent(request -> sendPresentation(agent, request, subject, recordId));
     }
 
-    /// signed with the agent's own DID, presenting exactly its role credential
     private static void sendPresentation(AgentAdmin agent, PresExRecord request, String subject, String recordId) {
         var descriptor = request.roleDescriptor().orElseThrow();
 
@@ -83,7 +79,6 @@ public enum RoleRegistration {
         System.out.println("  role presented");
     }
 
-    /// why the role is not registered: the newest rejection says more than the newest request
     private static String lastPresentationOutcome(AgentAdmin agent, String connectionId) {
         var records = requests(agent, connectionId, null);
         var rejections = records.stream().filter(r -> r.state().equals("abandoned"));
@@ -93,7 +88,6 @@ public enum RoleRegistration {
                 .orElse("no request received");
     }
 
-    /// the agent's records as prover on this connection, in this state (null: any)
     private static List<PresExRecord> requests(AgentAdmin agent, String connectionId, String state) {
         return agent.presentProof().records("prover", connectionId, state);
     }

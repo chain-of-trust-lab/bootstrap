@@ -9,27 +9,25 @@ import com.github.chainoftrustlab.bootstrap.output.LedgerIdsFile;
 import com.github.chainoftrustlab.bootstrap.output.ProjectConnectionsFile;
 import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
+import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.Collections;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-/// What the steps of one run share: the configuration, the admin APIs and the output files.
 public record Context(
         Config config,
         LedgerAdmin ledger,
         SortedMap<String, AgentAdmin> agents,
         LedgerIdsFile ledgerIds,
         RoleCredentialsFile roleCredentials,
-        ProjectConnectionsFile projectConnections
+        ProjectConnectionsFile projectConnections,
+        Wait.Time time
 ) {
-    /// issues every role credential; it holds no role itself
     public static final String ISSUER = "organization";
 
-    /// holds the run's provenance credentials; every other holder issues them
     public static final String PROJECT = Role.RELEASE_CUSTODIAN.agent();
 
-    /// fails at once if the issuer is not configured, before the long wait for the agents
-    public static Context of(Config config) {
+    public static Context of(Config config, Wait.Time time) {
         var agents = new TreeMap<String, AgentAdmin>();
         config.adminKeys().forEach((name, key) -> agents.put(name, new AgentAdmin(name, config.agentsDomain(), key)));
         var outputDir = config.outputDir();
@@ -39,7 +37,8 @@ public record Context(
                 Collections.unmodifiableSortedMap(agents),
                 LedgerIdsFile.in(outputDir),
                 RoleCredentialsFile.in(outputDir),
-                ProjectConnectionsFile.in(outputDir)
+                ProjectConnectionsFile.in(outputDir),
+                time
         );
         context.issuer();
         return context;

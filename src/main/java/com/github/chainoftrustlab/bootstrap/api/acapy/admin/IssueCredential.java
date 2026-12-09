@@ -9,7 +9,6 @@ import java.util.List;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-/// /issue-credential-2.0
 public final class IssueCredential {
     private final RestClient rest;
 
@@ -17,12 +16,10 @@ public final class IssueCredential {
         this.rest = rest;
     }
 
-    /// POST /issue-credential-2.0/send-offer: the thread id of the new exchange
     public String sendOffer(ObjectNode offer) {
         return rest.post("/issue-credential-2.0/send-offer", offer).path("thread_id").asText();
     }
 
-    /// GET /issue-credential-2.0/records, filtered by the parameters that are not null
     public List<CredExRecord> records(String connectionId, String role, String threadId) {
         var query = Query.of(
                 "connection_id", connectionId,
@@ -36,12 +33,10 @@ public final class IssueCredential {
                 .toList();
     }
 
-    /// POST /issue-credential-2.0/records/{id}/send-request: the holder accepts the offer
     public void sendRequest(String credExId) {
         rest.post("/issue-credential-2.0/records/%s/send-request".formatted(credExId), obj());
     }
 
-    /// POST /issue-credential-2.0/records/{id}/store: the holder stores the issued credential
     public void store(String credExId) {
         rest.post("/issue-credential-2.0/records/%s/store".formatted(credExId), obj());
     }

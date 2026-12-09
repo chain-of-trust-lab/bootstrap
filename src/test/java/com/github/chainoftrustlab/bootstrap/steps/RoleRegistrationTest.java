@@ -4,7 +4,6 @@ import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
 import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
-import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -23,9 +21,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
-/// the build agent (Builder) registers its role with the project agent, on connection c1
 @DisplayName("UT. RoleRegistrationTest.")
-@ExtendWith(VirtualTime.class)
 class RoleRegistrationTest {
     private static final String RECORDS = "/present-proof-2.0/records";
     private static final String ROLE_CREDENTIAL = """
@@ -47,7 +43,6 @@ class RoleRegistrationTest {
     private StubAcaPy acapy;
     private final RoleRegistration target = RoleRegistration.INSTANCE;
 
-    /// the role credentials the project agent holds, and the build agent's presentation records
     private final List<String> projectHolds = new ArrayList<>();
     private final List<String> buildRecords = new ArrayList<>();
 

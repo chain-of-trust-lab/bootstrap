@@ -13,14 +13,9 @@ import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_ATTR
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_NAME;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_VERSION;
 
-/// Registers the RoleCredential schema and credential definition through the issuer, or reuses them, and writes
-/// ledger-ids.json.
 public enum LedgerSetup {
     INSTANCE;
 
-    /// what the next steps need
-    ///
-    /// @param issuerDidChanged ledger-ids.json had another issuer_did, which project-controller still trusts
     public record Result(Did issuerDid, String schemaId, String credDefId, boolean issuerDidChanged) {}
 
     public Stage.OnLedger run(Stage.Started started) {

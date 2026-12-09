@@ -12,24 +12,20 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
-/// organization (DidO) connects to build (DidBuild)
 @DisplayName("UT. ConnectorTest.")
 class ConnectorTest {
     private static final Did FROM_DID = new Did("DidO");
     private static final Did TO_DID = new Did("DidBuild");
 
-    @RegisterExtension
     private final VirtualTime time = new VirtualTime();
 
     private StubAcaPy acapy;
     private AgentAdmin from;
     private AgentAdmin to;
 
-    /// the connections each side shows
     private final List<String> fromConnections = new ArrayList<>();
     private final List<String> toConnections = new ArrayList<>();
 
@@ -56,7 +52,7 @@ class ConnectorTest {
     @Test
     void test1() {
         // when
-        var actual = Connector.connect(from, FROM_DID, to, TO_DID);
+        var actual = Connector.connect(from, FROM_DID, to, TO_DID, time);
 
         // then
         then(actual).isEqualTo("c1");
@@ -73,7 +69,7 @@ class ConnectorTest {
         toConnections.add(connection("c0-build", FROM_DID));
 
         // when
-        var actual = Connector.connect(from, FROM_DID, to, TO_DID);
+        var actual = Connector.connect(from, FROM_DID, to, TO_DID, time);
 
         // then
         then(actual).isEqualTo("c0");
@@ -92,7 +88,7 @@ class ConnectorTest {
         });
 
         // when
-        var actual = Connector.connect(from, FROM_DID, to, TO_DID);
+        var actual = Connector.connect(from, FROM_DID, to, TO_DID, time);
 
         // then
         then(actual).isEqualTo("c1");

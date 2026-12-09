@@ -2,13 +2,12 @@ package com.github.chainoftrustlab.bootstrap.domain;
 
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import java.util.Arrays;
+import java.util.List;
 
 import static com.github.chainoftrustlab.bootstrap.domain.ActorType.PERSON;
 import static com.github.chainoftrustlab.bootstrap.domain.ActorType.SERVICE;
 import static com.github.chainoftrustlab.bootstrap.domain.ActorType.STAGE;
 
-/// A role of the chain of trust: the agent that holds it, its AnonCreds name and the JSON-LD type of its holder.
-/// The constants are in the order the roles are issued.
 public enum Role {
     AUTHORIZED_MAINTAINER("maintainer", "Authorized Maintainer", PERSON),
     RELEASE_APPROVER("approver", "Release Approver", PERSON),
@@ -17,6 +16,16 @@ public enum Role {
     PUBLISHER("deliver", "Publisher", STAGE),
     DEPLOY_GATE("deploy", "Deploy Gate", SERVICE),
     RELEASE_CUSTODIAN("project", "Release Custodian", SERVICE);
+
+    public static final List<Role> ISSUANCE_ORDER = List.of(
+            AUTHORIZED_MAINTAINER,
+            RELEASE_APPROVER,
+            BUILDER,
+            TESTER,
+            PUBLISHER,
+            DEPLOY_GATE,
+            RELEASE_CUSTODIAN
+    );
 
     private final String agent;
     private final String anoncreds;
@@ -47,7 +56,6 @@ public enum Role {
         return actorType;
     }
 
-    /// the JSON-LD role is the AnonCreds role without spaces, e.g. DeployGate
     public String term() {
         return anoncreds.replace(" ", "");
     }

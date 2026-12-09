@@ -12,9 +12,7 @@ import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_SCHEMA
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
-/// role-credentials.json: the role credentials every holder has, in both formats.
 public record RoleCredentialsFile(JsonFile file) {
-    /// one holder: its connection from the issuer and its AnonCreds and JSON-LD role credentials
     public record Holder(String agent, Did did, String connectionId, AnonCredsCredential anoncreds,
             W3cRecord jsonLd) {}
 

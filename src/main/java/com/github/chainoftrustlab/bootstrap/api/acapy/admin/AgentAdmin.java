@@ -4,7 +4,6 @@ import com.github.chainoftrustlab.bootstrap.api.http.RestClient;
 import java.time.Duration;
 import java.util.Map;
 
-/// The ACA-Py admin API of one agent, at http://<name>.<domain>: one group per path prefix, one method per endpoint.
 public final class AgentAdmin {
     private static final String API_KEY = "X-API-Key";
 

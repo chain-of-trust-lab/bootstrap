@@ -62,4 +62,23 @@ class RoleTest {
         // then
         then(actual).hasMessage(Fail.ofNoRoleForAgent("organization").getMessage());
     }
+
+    @DisplayName("T4. WHEN ISSUANCE_ORDER, THEN every role once, the people first and the project agent last")
+    @Test
+    void test4() {
+        // when
+        var actual = Role.ISSUANCE_ORDER;
+
+        // then
+        then(actual).containsExactly(
+                Role.AUTHORIZED_MAINTAINER,
+                Role.RELEASE_APPROVER,
+                Role.BUILDER,
+                Role.TESTER,
+                Role.PUBLISHER,
+                Role.DEPLOY_GATE,
+                Role.RELEASE_CUSTODIAN
+        );
+        then(actual).containsExactlyInAnyOrder(Role.values());
+    }
 }

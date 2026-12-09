@@ -7,11 +7,8 @@ import java.util.List;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-/// project-connections.json: the connection on which each issuing agent sends its provenance credentials to the
-/// project agent.
 public record ProjectConnectionsFile(JsonFile file) {
 
-    /// the connection id is on the issuing agent's side
     public record Connection(String agent, Did did, String connectionId) {
         private ObjectNode apply() {
             return obj(

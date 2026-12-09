@@ -5,18 +5,18 @@ import com.github.chainoftrustlab.bootstrap.api.ledger.LedgerAdmin;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
 
-/// Waits until the ledger and every agent answer, which takes a while after a rebuild.
 public enum Startup {
     INSTANCE;
 
     public Stage.Started run(Context context) {
+        var wait = Wait.startup(context.time());
         var ledger = context.ledger();
         System.out.printf("Waiting for ledger %s...%n", ledger.host());
-        Wait.STARTUP.require("ledger %s".formatted(ledger.host()), () -> ready(ledger));
+        wait.require("ledger %s".formatted(ledger.host()), () -> ready(ledger));
 
         for (var agent : context.agents().values()) {
             System.out.printf("Waiting for agent %s...%n", agent.host());
-            Wait.STARTUP.require("agent %s".formatted(agent.name()), () -> ready(agent));
+            wait.require("agent %s".formatted(agent.name()), () -> ready(agent));
         }
 
         return new Stage.Started(context);
@@ -32,7 +32,6 @@ public enum Startup {
         }
     }
 
-    /// a rejected API key will not get better by waiting, so it fails at once
     private static boolean ready(AgentAdmin agent) {
         var status = agent.server().status().status();
 

@@ -8,8 +8,6 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.time.Duration;
 import java.util.Map;
 
-/// A JSON REST API at http://<host>, for AgentAdmin and LedgerAdmin only. The headers can hold secrets, so they are
-/// never printed.
 public final class RestClient {
     private static final String CONTENT_TYPE = "Content-Type";
     private static final String APPLICATION_JSON = "application/json";
@@ -21,8 +19,6 @@ public final class RestClient {
     private final Map<String, String> headers;
     private final Duration timeout;
 
-    /// @param name    what failures call the API, e.g. the agent's name
-    /// @param timeout for a call without a body
     public RestClient(String name, String host, Map<String, String> headers, Duration timeout) {
         this.name = name;
         this.host = host;
@@ -38,12 +34,9 @@ public final class RestClient {
         return host;
     }
 
-    /// a call that may fail: the caller checks the response
     public Response tryGet(String path) {
         return call("GET", path, null);
     }
-
-    // calls that must succeed: they return the JSON body
 
     public JsonNode get(String path) {
         return expect("GET", path, null);
@@ -57,7 +50,6 @@ public final class RestClient {
         return expect("DELETE", path, null);
     }
 
-    /// any call, with or without a JSON body: the caller checks the response
     public Response call(String method, String path, JsonNode body) {
         var request = HttpRequest
                 .newBuilder(URI.create("http://%s%s".formatted(host, path)))
@@ -78,7 +70,6 @@ public final class RestClient {
         var response = call(method, path, body);
 
         if (!response.ok()) {
-            // the query string can be long (a WQL query): the path is enough to find the call
             var call = "%s %s".formatted(method, path.split("\\?", 2)[0]);
             throw Fail.ofCallFailed(name, call, response.status(), response.body());
         }

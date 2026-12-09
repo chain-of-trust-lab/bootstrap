@@ -17,7 +17,6 @@ public final class Json {
 
     private Json() {}
 
-    /// a JSON object from key-value pairs, in this order
     public static ObjectNode obj(Object... keyValues) {
         var node = MAPPER.createObjectNode();
         for (int i = 0; i < keyValues.length; i += 2) {
@@ -26,7 +25,6 @@ public final class Json {
         return node;
     }
 
-    /// the items of a JSON array, read as this type
     public static <T> List<T> list(JsonNode array, Class<T> type) {
         return each(array)
                 .map(item -> MAPPER.convertValue(item, type))
@@ -43,7 +41,6 @@ public final class Json {
         return hasValue(node) ? List.of(node) : List.of();
     }
 
-    /// the same, as text
     public static List<String> texts(JsonNode node) {
         return flat(node).stream()
                 .map(JsonNode::asText)
@@ -54,7 +51,6 @@ public final class Json {
         return node != null && !node.isMissingNode() && !node.isNull();
     }
 
-    /// the first of these JSON pointers that holds a non-empty text, or ""
     public static String firstText(JsonNode node, String... pointers) {
         for (var pointer : pointers) {
             var value = node.at(pointer);
@@ -63,7 +59,6 @@ public final class Json {
         return "";
     }
 
-    /// "" for a field that is missing in a response
     public static String orEmpty(String value) {
         return value == null ? "" : value;
     }

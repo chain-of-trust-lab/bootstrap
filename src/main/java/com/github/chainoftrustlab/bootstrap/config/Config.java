@@ -11,10 +11,6 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-/// Where the ledger and the agents are, their admin API keys, and where to write the output files.
-///
-/// The keys come as a JSON object by agent name on stdin, never as arguments, so they never show up in a process list.
-/// They are never printed, not even by {@link #toString()}.
 public record Config(String ledgerHost, String agentsDomain, Path outputDir, SortedMap<String, String> adminKeys) {
 
     private static final List<String> OPTIONS = List.of("--ledger-host", "--agents-domain", "--output-dir");

@@ -1,6 +1,5 @@
 package com.github.chainoftrustlab.bootstrap.domain;
 
-/// What kind of actor holds a role: the JSON-LD type of the credential subject.
 public enum ActorType {
     PERSON("Person"),
     STAGE("Stage"),

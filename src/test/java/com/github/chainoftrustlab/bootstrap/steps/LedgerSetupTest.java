@@ -120,7 +120,6 @@ class LedgerSetupTest {
         then(acapy.calls("organization", "GET", "/credential-definitions/DidO:3:CL:1:other")).isEmpty();
     }
 
-    /// the wallet created this schema and credential definition, and both are on the ledger
     private void onLedger(String schemaId, String credDefId) {
         var schemaIds = "{\"schema_ids\": [\"%s\"]}".formatted(schemaId);
         var schema = "{\"schema\": {\"id\": \"%s\"}}".formatted(schemaId);

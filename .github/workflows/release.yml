@@ -1,6 +1,5 @@
 name: Release
 
-# a release is made by pushing a tag by hand: git tag vX.Y.Z && git push origin vX.Y.Z
 on:
   push:
     tags: ["v*"]
@@ -8,7 +7,6 @@ on:
 permissions:
   contents: write
 
-# GitHub-hosted runners only, as in test.yml
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -22,8 +20,6 @@ jobs:
           persist-credentials: false
       - run: ./gradlew test
 
-      # a reproducible jar (fixed timestamps and file order, pinned JDK and dependencies), so the same tag always
-      # gives the same bytes
       - name: Build
         run: |
           ./gradlew fatJar

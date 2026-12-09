@@ -15,17 +15,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
-
-/// The whole bootstrap against {@link FakeAcaPy}: no real agent is involved.
 @DisplayName("IT. BootstrapTest.")
-@ExtendWith(VirtualTime.class)
 class BootstrapTest {
     @TempDir
     Path outputDir;
@@ -48,7 +44,7 @@ class BootstrapTest {
     @DisplayName("T1. GIVEN new agents, WHEN run three times, THEN issues everything, registers the roles, then reuses everything")
     @Test
     void test1() throws IOException {
-        // when: the first run issues everything, then stops because project-controller trusts no issuer_did yet
+        // when
         var first = catchThrowableOfType(Fail.class, () -> run(config));
         var second = run(config);
         var third = run(config);
@@ -99,13 +95,12 @@ class BootstrapTest {
                 .count();
     }
 
-    /// runs the bootstrap and returns what it printed
     private static String run(Config config) {
         var original = System.out;
         var printed = new ByteArrayOutputStream();
         System.setOut(new PrintStream(printed, true, StandardCharsets.UTF_8));
         try {
-            Main.run(config);
+            Main.run(config, new VirtualTime());
         } finally {
             System.setOut(original);
             original.print(printed.toString(StandardCharsets.UTF_8));

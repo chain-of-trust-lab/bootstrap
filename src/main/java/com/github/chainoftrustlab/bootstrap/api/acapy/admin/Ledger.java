@@ -6,7 +6,6 @@ import java.util.Optional;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.hasValue;
 
-/// /ledger: the ledger as the agent sees it
 public final class Ledger {
     private final RestClient rest;
 
@@ -14,7 +13,6 @@ public final class Ledger {
         this.rest = rest;
     }
 
-    /// GET /ledger/did-verkey: the DID's verkey, if the agent finds the DID on its ledger
     public Optional<String> didVerkey(String did) {
         var query = Query.of("did", did);
         var response = rest.tryGet("/ledger/did-verkey%s".formatted(query));

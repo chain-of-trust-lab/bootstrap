@@ -4,12 +4,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.StringJoiner;
 
-/// Query strings for a {@link RestClient}.
 public final class Query {
     private Query() {}
 
-    /// "?key=value&..." from key-value pairs, with the values URL-encoded. A pair with a null value is left out, and
-    /// no pairs give ""
     public static String of(String... keyValues) {
         var parameters = new StringJoiner("&", "?", "").setEmptyValue("");
         for (int i = 0; i < keyValues.length; i += 2) {

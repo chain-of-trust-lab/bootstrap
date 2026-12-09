@@ -45,7 +45,6 @@ class FailTest {
         );
     }
 
-    // the multi-line messages, written out as the operator reads them
     private static final class Expected {
         private static final String DID_NOT_ON_LEDGER = """
                 organization DID DidO not found on the ledger through the agent.

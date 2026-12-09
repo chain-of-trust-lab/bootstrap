@@ -3,7 +3,6 @@ package com.github.chainoftrustlab.bootstrap.support;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Collects the fields of a credential that do not say what they should, then fails with all of them at once.
 public final class Check {
     private final List<String> problems = new ArrayList<>();
 
@@ -22,7 +21,6 @@ public final class Check {
         return this;
     }
 
-    /// fails if any field was wrong: "<what> with unexpected values: <field> is ..., expected ...; ..."
     public void orFail(String what) {
         if (!problems.isEmpty()) {
             throw Fail.ofUnexpectedValues(what, problems);

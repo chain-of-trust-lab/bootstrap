@@ -3,6 +3,7 @@ package com.github.chainoftrustlab.bootstrap.testing;
 import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.config.Config;
 import com.github.chainoftrustlab.bootstrap.steps.Context;
+import com.github.chainoftrustlab.bootstrap.support.Wait;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -19,11 +20,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
-/// A scripted ACA-Py admin API for unit tests: each test says what an agent answers to a call, and checks the calls it
-/// received. <agent>.test resolves to 127.0.0.1 through the hosts file the Gradle test task sets. A call without a
-/// script gets 404.
 public final class StubAcaPy implements AutoCloseable {
-    /// one request as the agent received it
     public record Call(
             String agent,
             String method,
@@ -54,25 +51,25 @@ public final class StubAcaPy implements AutoCloseable {
         server.start();
     }
 
-    /// the admin API of this agent, with the API key key-<agent>
     public AgentAdmin admin(String agent) {
         return new AgentAdmin(agent, domain(), "key-%s".formatted(agent));
     }
 
-    /// <agent>.test:<port>, where this stub answers as the agent ("ledger" for the ledger)
     public String host(String agent) {
         return "%s.%s".formatted(agent, domain());
     }
 
-    /// a run's context with these agents, the ledger at ledger.test, and the output files in this directory
     public Context context(Path outputDir, String... agents) {
+        return context(new VirtualTime(), outputDir, agents);
+    }
+
+    public Context context(Wait.Time time, Path outputDir, String... agents) {
         var keys = new TreeMap<String, String>();
         for (var agent : agents) keys.put(agent, "key-%s".formatted(agent));
 
-        return Context.of(new Config(host("ledger"), domain(), outputDir, keys));
+        return Context.of(new Config(host("ledger"), domain(), outputDir, keys), time);
     }
 
-    /// test:<port>: the agents domain the stub answers for
     public String domain() {
         return "test:%d".formatted(server.getAddress().getPort());
     }
@@ -92,7 +89,6 @@ public final class StubAcaPy implements AutoCloseable {
                 .toList();
     }
 
-    /// the only call to this endpoint
     public Call call(String agent, String method, String path) {
         var matching = calls(agent, method, path);
         if (matching.size() != 1) throw new AssertionError("expected one %s, got %d".formatted(key(agent, method, path), matching.size()));

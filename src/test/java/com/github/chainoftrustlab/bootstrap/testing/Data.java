@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
-/// Test fixtures under src/test/resources/data, e.g. data/api/acapy/dto/PresExRecordTest/role.json.
 public final class Data {
     private Data() {}
 
@@ -20,7 +19,6 @@ public final class Data {
         }
     }
 
-    /// a fixture as text, e.g. an expected output file
     public static String text(String path) {
         try (var in = Data.class.getClassLoader().getResourceAsStream("data/%s".formatted(path))) {
             if (in == null) throw new IllegalArgumentException("no fixture data/%s".formatted(path));
@@ -30,7 +28,6 @@ public final class Data {
         }
     }
 
-    /// a JSON value written inline, e.g. in a text block
     public static <T> T parse(String json, Class<T> type) {
         try {
             return Json.MAPPER.readValue(json, type);

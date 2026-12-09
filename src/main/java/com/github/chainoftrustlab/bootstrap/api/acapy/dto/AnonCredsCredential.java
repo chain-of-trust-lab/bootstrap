@@ -4,7 +4,6 @@ import java.util.Map;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.orEmpty;
 
-/// An AnonCreds credential in a holder's wallet (GET /credentials).
 public record AnonCredsCredential(
         String referent,
         Map<String, String> attrs

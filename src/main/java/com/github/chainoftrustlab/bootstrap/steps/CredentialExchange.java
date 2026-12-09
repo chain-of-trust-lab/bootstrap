@@ -11,14 +11,9 @@ import java.util.Set;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-/// One issue-credential v2 exchange, driven to the end. The bootstrap acts as the holder's controller when the holder
-/// does not accept and store credentials on its own.
-///
-/// @param format indy or ld_proof
-record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectionId, String format) {
+record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectionId, String format, Wait.Time time) {
     private static final Set<String> UNFINISHED = Set.of("offer-sent", "request-received", "credential-issued");
 
-    /// an offer with this format filter that the issuer issues on its own
     static ObjectNode offer(String connectionId, ObjectNode filter) {
         return obj(
                 "connection_id", connectionId,
@@ -28,7 +23,6 @@ record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectio
                 "filter", filter);
     }
 
-    /// resumes an unfinished exchange or sends the offer, then waits until both sides are done
     void run(ObjectNode offer) {
         var inFlight = inFlightThread();
 
@@ -43,7 +37,7 @@ record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectio
 
         var automatic = holderIsAutomatic();
         var what = "%s credential exchange with %s".formatted(format, holder.name());
-        Wait.EXCHANGE.require(what, () -> done(threadId, automatic));
+        Wait.exchange(time).require(what, () -> done(threadId, automatic));
         System.out.printf("  %s credential issued%n", format);
     }
 
@@ -60,7 +54,6 @@ record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectio
         return records.isEmpty() ? CredExRecord.NONE : records.getFirst();
     }
 
-    /// one step of the holder's controller: true once both sides are done
     private boolean done(String threadId, boolean holderIsAutomatic) {
         var holderRecord = record(holder, threadId);
         var holderState = holderRecord.state();

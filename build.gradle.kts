@@ -34,11 +34,9 @@ application {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    // the fake admin APIs answer for <agent>.test on 127.0.0.1
     systemProperty("jdk.net.hosts.file", layout.projectDirectory.file("src/test/resources/hosts").asFile.path)
 }
 
-// one jar with the dependencies inside, built without the Shadow plugin: one plugin less to trust
 tasks.register<Jar>("fatJar") {
     group = "build"
     description = "Builds build/libs/bootstrap.jar with its dependencies inside"
@@ -64,7 +62,6 @@ tasks.register<Jar>("fatJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-// the same commit always gives the same jar, so anyone can rebuild a release and compare its sha256
 tasks.withType<AbstractArchiveTask>().configureEach {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true

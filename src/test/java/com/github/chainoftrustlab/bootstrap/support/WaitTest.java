@@ -7,7 +7,6 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -17,10 +16,9 @@ import static org.assertj.core.api.BDDAssertions.then;
 
 @DisplayName("UT. WaitTest.")
 class WaitTest {
-    @RegisterExtension
     private final VirtualTime time = new VirtualTime();
 
-    private final Wait target = new Wait(15, 3);
+    private final Wait target = new Wait(15, 3, time);
 
     @DisplayName("T1. WHEN until")
     @ParameterizedTest(name = "{displayName}. {index}. {0}")

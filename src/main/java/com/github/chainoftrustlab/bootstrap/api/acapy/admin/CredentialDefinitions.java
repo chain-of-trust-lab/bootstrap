@@ -12,7 +12,6 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.hasValue;
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
-/// /credential-definitions (legacy endpoints, as for {@link Schemas})
 public final class CredentialDefinitions {
     private final RestClient rest;
 
@@ -20,8 +19,6 @@ public final class CredentialDefinitions {
         this.rest = rest;
     }
 
-    /// POST /credential-definitions: the id of the new credential definition. Fails with what to rebuild when the
-    /// wallet and the ledger do not match
     public String post(String schemaId, String tag, boolean supportRevocation) {
         var sent = rest.call("POST", "/credential-definitions",
                 obj("schema_id", schemaId, "tag", tag, "support_revocation", supportRevocation));
@@ -37,14 +34,12 @@ public final class CredentialDefinitions {
         return credDefId;
     }
 
-    /// GET /credential-definitions/created: the ids this agent wrote for the schema, as its wallet remembers them
     public List<String> created(String schemaId, String issuerDid) {
         var query = Query.of("schema_id", schemaId, "issuer_did", issuerDid);
         var response = rest.get("/credential-definitions/created%s".formatted(query));
         return texts(response.path("credential_definition_ids"));
     }
 
-    /// GET /credential-definitions/{id}: the credential definition, if it is on the current ledger
     public Optional<JsonNode> get(String credDefId) {
         var response = rest.tryGet("/credential-definitions/%s".formatted(credDefId));
 

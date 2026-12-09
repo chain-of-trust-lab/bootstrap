@@ -8,7 +8,6 @@ import java.util.Optional;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.orEmpty;
 
-/// A present-proof v2 exchange record (GET /present-proof-2.0/records).
 public record PresExRecord(
         String presExId,
         String state,
@@ -28,8 +27,6 @@ public record PresExRecord(
         return errorMsg == null ? "no reason given" : errorMsg;
     }
 
-    /// the id of the input descriptor if the record requests exactly one RoleCredential. The bootstrap leaves other
-    /// requests alone
     public Optional<String> roleDescriptor() {
         var descriptors = byFormat
                 .path("pres_request")

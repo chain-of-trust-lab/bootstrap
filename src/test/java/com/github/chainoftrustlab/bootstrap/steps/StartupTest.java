@@ -11,7 +11,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
@@ -21,7 +20,6 @@ import static org.assertj.core.api.BDDAssertions.then;
 class StartupTest {
     private static final Reply READY = Reply.ok("{\"ready\": true}");
 
-    @RegisterExtension
     private final VirtualTime time = new VirtualTime();
 
     @TempDir
@@ -34,7 +32,7 @@ class StartupTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        context = acapy.context(outputDir, "organization", "build");
+        context = acapy.context(time, outputDir, "organization", "build");
     }
 
     @AfterEach

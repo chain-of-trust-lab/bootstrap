@@ -11,14 +11,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
 @DisplayName("UT. CredentialExchangeTest.")
-@ExtendWith(VirtualTime.class)
 class CredentialExchangeTest {
     private static final String RECORDS = "/issue-credential-2.0/records";
     private static final ObjectNode OFFER = CredentialExchange.offer("c1", obj("indy", obj("cred_def_id", "D1")));
@@ -29,7 +27,7 @@ class CredentialExchangeTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        target = new CredentialExchange(acapy.admin("organization"), acapy.admin("build"), "c1", "indy");
+        target = new CredentialExchange(acapy.admin("organization"), acapy.admin("build"), "c1", "indy", new VirtualTime());
     }
 
     @AfterEach
@@ -148,7 +146,6 @@ class CredentialExchangeTest {
         acapy.on("build", "GET", "/status/config", Reply.ok(config.toString()));
     }
 
-    /// a record of the exchange on this thread; the holder's cred_ex_id is x-build
     private static String record(String threadId, String state, String format) {
         return obj("cred_ex_record", obj(
                 "cred_ex_id", "x-build",

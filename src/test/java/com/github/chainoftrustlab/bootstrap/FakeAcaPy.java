@@ -17,11 +17,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-/// A stateful stand-in for the ledger status and the ACA-Py admin APIs of all agents, on one port. The Host header
-/// says which agent is called: <agent>.test resolves to 127.0.0.1 through the hosts file the Gradle test task sets.
-///
-/// Connections are active at once, an offered credential is stored at once, and the project agent sends a role
-/// request on every new connection to it and stores the role credential it is presented.
 final class FakeAcaPy implements AutoCloseable {
     static final List<String> AGENTS =
             List.of("organization", "maintainer", "approver", "build", "test", "deliver", "deploy", "project");
@@ -60,7 +55,6 @@ final class FakeAcaPy implements AutoCloseable {
         return "key-" + agent;
     }
 
-    /// the agent was recreated: a new wallet knows none of its connections
     synchronized void forgetConnections(String agent) {
         wallets.get(agent).connections.clear();
     }
@@ -74,7 +68,6 @@ final class FakeAcaPy implements AutoCloseable {
         return prefix + ids.incrementAndGet();
     }
 
-    /// increasing, so the newest record is the one created last
     private String now() {
         return "2026-12-05T00:%06d".formatted(ids.incrementAndGet());
     }
@@ -203,7 +196,6 @@ final class FakeAcaPy implements AutoCloseable {
         wallets.get(other).connections.add(obj("connection_id", next("connection-"), "state", "active",
                 "their_did", "did:sov:" + did(agent), "created_at", now()));
         if (other.equals("project")) {
-            // project-controller asks every new connection for its role
             wallets.get(agent).presentations.add(obj("pres_ex_id", next("pres-"), "state", "request-received",
                     "connection_id", connectionId, "created_at", now(),
                     "by_format", obj("pres_request", obj("dif", obj("presentation_definition", obj(

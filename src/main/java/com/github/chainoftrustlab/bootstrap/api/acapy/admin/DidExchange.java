@@ -3,7 +3,6 @@ package com.github.chainoftrustlab.bootstrap.api.acapy.admin;
 import com.github.chainoftrustlab.bootstrap.api.http.Query;
 import com.github.chainoftrustlab.bootstrap.api.http.RestClient;
 
-/// /didexchange
 public final class DidExchange {
     private final RestClient rest;
 
@@ -11,7 +10,6 @@ public final class DidExchange {
         this.rest = rest;
     }
 
-    /// POST /didexchange/create-request: requests a connection to a public DID, with the agent's own public DID on it
     public void createRequest(String theirPublicDid, String alias) {
         var query = Query.of(
                 "their_public_did", theirPublicDid,

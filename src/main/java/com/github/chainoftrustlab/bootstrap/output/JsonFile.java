@@ -14,25 +14,22 @@ import java.util.Optional;
 import static com.fasterxml.jackson.core.util.DefaultIndenter.SYSTEM_LINEFEED_INSTANCE;
 import static com.fasterxml.jackson.core.util.Separators.Spacing.AFTER;
 
-/// A JSON file the bootstrap writes into the output directory.
 record JsonFile(Path path) {
-    // formats files the way jq does, so a re-run does not change ledger-ids.json (tracked in git) for nothing
-    private static final ObjectWriter PRETTY = Json.MAPPER.writer(new DefaultPrettyPrinter()
+    private static final ObjectWriter JQ_LAYOUT = Json.MAPPER.writer(new DefaultPrettyPrinter()
             .withSeparators(Separators.createDefaultInstance().withObjectFieldValueSpacing(AFTER))
             .withArrayIndenter(SYSTEM_LINEFEED_INSTANCE));
 
-    /// the file as the previous run wrote it, if it exists and is JSON
     Optional<JsonNode> read() {
         try {
             return Optional.of(Json.MAPPER.readTree(path.toFile()));
         } catch (IOException _) {
-            return Optional.empty(); // missing (first run) or unreadable
+            return Optional.empty();
         }
     }
 
     void write(JsonNode json) {
         try {
-            Files.writeString(path, "%s\n".formatted(PRETTY.writeValueAsString(json)));
+            Files.writeString(path, "%s\n".formatted(JQ_LAYOUT.writeValueAsString(json)));
         } catch (IOException e) {
             throw Fail.ofWriteFailed(path, e.getMessage());
         }

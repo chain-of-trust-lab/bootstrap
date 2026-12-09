@@ -12,8 +12,6 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.hasValue;
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
-/// /schemas
-///
 /// Agents use wallet-type askar, so these are the legacy endpoints. The /anoncreds/* endpoints return 403 unless
 /// wallet-type is askar-anoncreds.
 public final class Schemas {
@@ -23,7 +21,6 @@ public final class Schemas {
         this.rest = rest;
     }
 
-    /// POST /schemas: the id of the new schema
     public String post(String name, String version, List<String> attributes) {
         var body = obj(
                 "schema_name", name,
@@ -38,7 +35,6 @@ public final class Schemas {
         return schemaId;
     }
 
-    /// GET /schemas/created: the ids of the schemas this agent wrote, as its wallet remembers them
     public List<String> created(String issuerDid, String name, String version) {
         var query = Query.of(
                 "schema_issuer_did", issuerDid,
@@ -49,7 +45,6 @@ public final class Schemas {
         return texts(response.path("schema_ids"));
     }
 
-    /// GET /schemas/{id}: the schema, if it is on the current ledger
     public Optional<JsonNode> get(String schemaId) {
         var response = rest.tryGet("/schemas/%s".formatted(schemaId));
 
