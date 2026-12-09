@@ -1,0 +1,17 @@
+{
+  "record_id": "w-build",
+  "cred_value": {
+    "@context": ["https://www.w3.org/2018/credentials/v1", "https://chain-of-trust-lab.github.io/contexts/role/v1.jsonld"],
+    "type": ["VerifiableCredential", "RoleCredential"],
+    "issuer": "did:sov:DidO",
+    "issuanceDate": "2026-01-01T00:00:00Z",
+    "credentialSchema": {"id": "https://chain-of-trust-lab.github.io/contexts/role/v1.schema.json", "type": "JsonSchemaValidator2018"},
+    "credentialSubject": {
+      "id": "did:sov:DidBuild",
+      "type": ["Stage"],
+      "role": "Builder",
+      "scope": "https://github.com/chain-of-trust-lab/rest-api"
+    },
+    "proof": {"type": "Ed25519Signature2018", "verificationMethod": "did:sov:DidO#key-1"}
+  }
+}

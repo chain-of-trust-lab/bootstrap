@@ -1,20 +1,17 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
 import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.bootstrap.domain.RoleCredential;
 import java.nio.file.Path;
 import java.util.List;
 
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_CONTEXT;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_SCHEMA;
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
-import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
 public record RoleCredentialsFile(JsonFile file) {
-    public record Holder(String agent, Did did, String connectionId, AnonCredsCredential anoncreds,
-            W3cRecord jsonLd) {}
+    public record Holder(String agent, Did did, String connectionId, RoleCredential credential) {}
 
     public static RoleCredentialsFile in(Path directory) {
         return new RoleCredentialsFile(new JsonFile(directory.resolve("role-credentials.json")));
@@ -32,23 +29,21 @@ public record RoleCredentialsFile(JsonFile file) {
     }
 
     private static ObjectNode entry(Holder holder) {
-        var anoncreds = holder.anoncreds();
-        var vc = holder.jsonLd().credValue();
-        var credentialSubject = holder.jsonLd().subject();
+        var credential = holder.credential();
         return obj(
                 "agent", holder.agent(),
                 "did", holder.did().id(),
                 "connection_id", holder.connectionId(),
                 "anoncreds", obj(
-                        "credential_id", anoncreds.referent(),
-                        "role", anoncreds.attr("role"),
-                        "scope", anoncreds.attr("scope"),
-                        "issued_at", anoncreds.attr("issued_at")),
+                        "credential_id", credential.credentialId(),
+                        "role", credential.anoncredsRole(),
+                        "scope", credential.anoncredsScope(),
+                        "issued_at", credential.issuedAt()),
                 "json_ld", obj(
-                        "record_id", holder.jsonLd().recordId(),
-                        "role", credentialSubject.path("role").asText(),
-                        "type", texts(credentialSubject.path("type")).getFirst(),
-                        "scope", credentialSubject.path("scope").asText(),
-                        "issuance_date", vc.path("issuanceDate").asText()));
+                        "record_id", credential.recordId(),
+                        "role", credential.jsonLdRole(),
+                        "type", credential.actorType(),
+                        "scope", credential.jsonLdScope(),
+                        "issuance_date", credential.issuanceDate()));
     }
 }

@@ -64,7 +64,7 @@ existing connections and credentials, and they resume an interrupted exchange. T
 ```
 Main            entry point: the setup as a pipeline
 config/         options and the keys from stdin
-domain/         Did, Role, ActorType, Vocabulary
+domain/         Did, Role, ActorType, RoleCredential, Vocabulary
 api/http/       RestClient, Query, Response: used only by the admin clients
 api/ledger/     LedgerAdmin
 api/acapy/      AgentAdmin and its endpoint groups (admin/), the records ACA-Py answers with (dto/)

@@ -70,6 +70,20 @@ public final class StubAcaPy implements AutoCloseable {
         return new Actors(byRole);
     }
 
+    /// scripts GET /connections of the agent: one active connection per DID, filtered by their_public_did when asked
+    public StubAcaPy connected(String agent, Map<Did, String> connectionIdsByTheirDid) {
+        return on(agent, "GET", "/connections", call -> {
+            var theirDid = call.query().get("their_public_did");
+            var connections = connectionIdsByTheirDid.entrySet()
+                    .stream()
+                    .filter(e -> theirDid == null || e.getKey().matches(theirDid))
+                    .map(e -> "{\"connection_id\": \"%s\", \"state\": \"active\", \"their_did\": \"%s\", \"created_at\": \"1\"}"
+                            .formatted(e.getValue(), e.getKey().sov()))
+                    .toList();
+            return Reply.ok("{\"results\": [%s]}".formatted(String.join(",", connections)));
+        });
+    }
+
     public String host(String agent) {
         return "%s.%s".formatted(agent, domain());
     }

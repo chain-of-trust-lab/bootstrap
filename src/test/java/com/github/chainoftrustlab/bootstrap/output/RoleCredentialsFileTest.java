@@ -3,6 +3,7 @@ package com.github.chainoftrustlab.bootstrap.output;
 import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
 import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
 import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.bootstrap.domain.RoleCredential;
 import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile.Holder;
 import com.github.chainoftrustlab.bootstrap.testing.Data;
 import java.io.IOException;
@@ -29,7 +30,7 @@ class RoleCredentialsFileTest {
         var target = RoleCredentialsFile.in(outputDir);
         var anoncreds = Data.read("%s/anoncreds.json".formatted(ROOT), AnonCredsCredential.class);
         var jsonLd = Data.read("%s/json-ld.json".formatted(ROOT), W3cRecord.class);
-        var holder = new Holder("build", new Did("DidBuild"), "c-build", anoncreds, jsonLd);
+        var holder = new Holder("build", new Did("DidBuild"), "c-build", new RoleCredential(anoncreds, jsonLd));
 
         // when
         target.write(new Did("DidO"), "DidO:3:CL:1:role", List.of(holder));

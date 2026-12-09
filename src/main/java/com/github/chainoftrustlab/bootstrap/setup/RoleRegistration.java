@@ -29,7 +29,7 @@ public enum RoleRegistration {
             var subject = holder.did().sov();
 
             System.out.printf("%s: %s role on %s%n", holder.name(), role.term(), custodian.name());
-            BooleanSupplier registered = () -> RoleCredentials.jsonLd(custodian.agent(), subject, role.term(), issuerDid).isPresent();
+            BooleanSupplier registered = () -> RoleCredentials.INSTANCE.findJsonLd(custodian.agent(), holder, issuerDid).isPresent();
 
             if (registered.getAsBoolean()) {
                 System.out.println("  role registered");
@@ -40,7 +40,7 @@ public enum RoleRegistration {
                 throw Fail.ofIssuerDidChanged(custodian.name());
             }
 
-            var recordId = RoleCredentials.jsonLd(agent, subject, role.term(), issuerDid)
+            var recordId = RoleCredentials.INSTANCE.findJsonLd(agent, holder, issuerDid)
                     .orElseThrow()
                     .recordId();
             boolean done = wait.until("%s to register the role of %s".formatted(custodian.name(), holder.name()),

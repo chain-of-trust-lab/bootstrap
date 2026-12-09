@@ -1,148 +1,30 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile;
-import com.github.chainoftrustlab.bootstrap.support.Check;
-import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Wait;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Supplier;
-
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.PROOF_TYPE;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.REPOSITORY;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_CONTEXT;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_SCHEMA;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCOPE;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.VC_CONTEXT;
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
-import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
 public enum RoleIssuance {
     INSTANCE;
 
-    private record Holder(AgentAdmin agent, Did did, String connectionId) {
-        String name() {
-            return agent.name();
-        }
-
-        String subject() {
-            return did.sov();
-        }
-    }
-
     public Progress.Issued run(Progress.OnLedger onLedger) {
         var context = onLedger.context();
-        var ledger = onLedger.ledger();
         var actors = onLedger.actors();
-        var issuerActor = actors.issuer();
-        var issuer = issuerActor.agent();
+        var ledger = onLedger.ledger();
+        var issuer = actors.issuer();
         var time = context.time();
         var holders = new ArrayList<RoleCredentialsFile.Holder>();
-        for (var role : Role.ISSUANCE_ORDER) {
-            var actor = actors.of(role);
-            var did = actor.did();
-            System.out.printf("%s (%s): %s, %s%n", actor.name(), did, role.anoncreds(), role.actorType().term());
 
-            var holder = new Holder(actor.agent(), did, Connector.connect(issuerActor, actor, time));
-            var anoncreds = ensureAnoncreds(issuer, ledger, holder, role, time);
-            var jsonLd = ensureJsonLd(issuer, ledger, holder, role, time);
-            holders.add(new RoleCredentialsFile.Holder(holder.name(), did, holder.connectionId(), anoncreds, jsonLd));
+        for (var role : Role.ISSUANCE_ORDER) {
+            var holder = actors.of(role);
+            System.out.printf("%s (%s): %s, %s%n", holder.name(), holder.did(), role.anoncreds(), role.actorType().term());
+
+            var connectionId = Connector.connect(issuer, holder, time);
+            var credential = RoleCredentials.INSTANCE.ensure(issuer, ledger.credDefId(), holder, connectionId, time);
+            holders.add(new RoleCredentialsFile.Holder(holder.name(), holder.did(), connectionId, credential));
         }
 
         context.roleCredentials().write(ledger.issuerDid(), ledger.credDefId(), holders);
         return new Progress.Issued(context, actors, ledger);
-    }
-
-    private static AnonCredsCredential ensureAnoncreds(AgentAdmin issuer, LedgerSetup.Result ledger, Holder holder, Role role,
-            Wait.Time time) {
-        var credential = findOrIssue(holder, "indy", role.anoncreds(),
-                () -> RoleCredentials.anoncreds(holder.agent(), ledger.credDefId(), role.anoncreds()),
-                () -> issueAnoncreds(issuer, ledger, holder, role, time));
-        new Check()
-                .equal("role", credential.attr("role"), role.anoncreds())
-                .equal("holder_did", credential.attr("holder_did"), holder.subject())
-                .equal("scope", credential.attr("scope"), SCOPE)
-                .present("issued_at", credential.attr("issued_at"))
-                .orFail("%s holds an AnonCreds %s credential".formatted(holder.name(), role.anoncreds()));
-        return credential;
-    }
-
-    private static W3cRecord ensureJsonLd(AgentAdmin issuer, LedgerSetup.Result ledger, Holder holder, Role role, Wait.Time time) {
-        var issuerDid = ledger.issuerDid();
-        var record = findOrIssue(holder, "ld_proof", role.term(),
-                () -> RoleCredentials.jsonLd(holder.agent(), holder.subject(), role.term(), issuerDid),
-                () -> issueJsonLd(issuer, issuerDid, holder, role, time));
-        var vc = record.credValue();
-        var credentialSubject = record.subject();
-        new Check()
-                .equal("@context", texts(vc.path("@context")), List.of(VC_CONTEXT, ROLE_CONTEXT))
-                .equal("credentialSchema.id", vc.path("credentialSchema").path("id").asText(), ROLE_SCHEMA)
-                .equal("credentialSubject.id", credentialSubject.path("id").asText(), holder.subject())
-                // credentialSubject.type may come back as a one-item list
-                .equal("credentialSubject.type", texts(credentialSubject.path("type")),
-                        List.of(role.actorType().term()))
-                .equal("credentialSubject.scope", credentialSubject.path("scope").asText(), REPOSITORY)
-                .present("issuanceDate", vc.path("issuanceDate").asText())
-                .equal("proof.type", vc.path("proof").path("type").asText(), PROOF_TYPE)
-                .startsWith("proof.verificationMethod", vc.path("proof").path("verificationMethod").asText(),
-                        "%s#".formatted(issuerDid.sov()))
-                .orFail("%s holds a JSON-LD %s credential".formatted(holder.name(), role.term()));
-        return record;
-    }
-
-    private static <T> T findOrIssue(Holder holder, String format, String role, Supplier<Optional<T>> find,
-            Runnable issue) {
-        var found = find.get();
-        if (found.isPresent()) {
-            System.out.printf("  %s credential exists%n", format);
-            return found.get();
-        }
-        issue.run();
-        return find.get().orElseThrow(
-                () -> Fail.ofNoCredentialAfterExchange(holder.name(), format, role));
-    }
-
-    private static void issueAnoncreds(AgentAdmin issuer, LedgerSetup.Result ledger, Holder holder, Role role, Wait.Time time) {
-        var offer = CredentialExchange.offer(holder.connectionId(),
-                obj("indy", obj("cred_def_id", ledger.credDefId())));
-        offer.set("credential_preview", obj(
-                "@type", "issue-credential/2.0/credential-preview",
-                "attributes", List.of(
-                        obj("name", "role", "value", role.anoncreds()),
-                        obj("name", "holder_did", "value", holder.subject()),
-                        obj("name", "scope", "value", SCOPE),
-                        obj("name", "issued_at", "value", now()))));
-        new CredentialExchange(issuer, holder.agent(), holder.connectionId(), "indy", time).run(offer);
-    }
-
-    private static void issueJsonLd(AgentAdmin issuer, Did issuerDid, Holder holder, Role role, Wait.Time time) {
-        var offer = CredentialExchange.offer(holder.connectionId(), obj("ld_proof", obj(
-                "credential", obj(
-                        "@context", List.of(VC_CONTEXT, ROLE_CONTEXT),
-                        "type", List.of("VerifiableCredential", "RoleCredential"),
-                        "issuer", issuerDid.sov(),
-                        "issuanceDate", now(),
-                        "credentialSchema", obj("id", ROLE_SCHEMA, "type", "JsonSchemaValidator2018"),
-                        "credentialSubject", obj(
-                                "id", holder.subject(),
-                                "type", role.actorType().term(),
-                                "role", role.term(),
-                                "scope", REPOSITORY)),
-                "options", obj("proofType", PROOF_TYPE))));
-        new CredentialExchange(issuer, holder.agent(), holder.connectionId(), "ld_proof", time).run(offer);
-    }
-
-    private static String now() {
-        return Instant.now()
-                .truncatedTo(ChronoUnit.SECONDS)
-                .toString();
     }
 }

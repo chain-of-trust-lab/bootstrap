@@ -1,0 +1,9 @@
+{
+  "referent": "r-build",
+  "attrs": {
+    "role": "Builder",
+    "holder_did": "did:sov:DidBuild",
+    "scope": "project:github.com/chain-of-trust-lab/rest-api",
+    "issued_at": "2026-01-01T00:00:00Z"
+  }
+}
