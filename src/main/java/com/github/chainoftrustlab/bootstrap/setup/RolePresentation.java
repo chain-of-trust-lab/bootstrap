@@ -10,7 +10,7 @@ import java.util.List;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-/// The prover side of present-proof v2 for one role: the holder answers project-controller's role request with its
+/// The prover side of present-proof v2 for one role: the holder answers repository-controller's role request with its
 /// JSON-LD role credential until the project agent holds the role.
 record RolePresentation(Context context, Actor holder, Actor custodian, Did issuerDid, String connectionId) {
     boolean registered() {

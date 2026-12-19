@@ -59,7 +59,7 @@ class FailTest {
 
         private static final String ROLE_NOT_REGISTERED = """
                 project did not register the Builder role of build within 180s (no request received).
-                Check project-controller on the project agent: ssh ec2-user@project.lab.example journalctl -u project-controller.
+                Check repository-controller on the project agent: ssh ec2-user@project.lab.example journalctl -u repository-controller.
                 It trusts the issuer_did that 04.bootstrap/ledger-ids.json had when ./create.sh 03.agents last created the \
                 project agent.""";
 

@@ -47,8 +47,8 @@ public final class Fail extends RuntimeException {
             bootstrap again.""";
     private static final String ROLE_NOT_REGISTERED = """
             %1$s did not register the %2$s role of %3$s within %4$ds (%5$s).
-            Check project-controller on the %1$s agent: \
-            ssh ec2-user@%1$s.%6$s journalctl -u project-controller.
+            Check repository-controller on the %1$s agent: \
+            ssh ec2-user@%1$s.%6$s journalctl -u repository-controller.
             It trusts the issuer_did that 04.bootstrap/ledger-ids.json had when ./create.sh 03.agents last \
             created the %1$s agent.""";
 

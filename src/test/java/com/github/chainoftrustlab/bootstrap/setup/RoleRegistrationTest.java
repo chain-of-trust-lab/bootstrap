@@ -72,7 +72,7 @@ class RoleRegistrationTest {
         then(acapy.calls("build", "GET", RECORDS)).isEmpty();
     }
 
-    @DisplayName("T2. GIVEN the role is not registered and the issuer_did changed, WHEN run, THEN fails: project-controller trusts the old one")
+    @DisplayName("T2. GIVEN the role is not registered and the issuer_did changed, WHEN run, THEN fails: repository-controller trusts the old one")
     @Test
     void test2() {
         // when

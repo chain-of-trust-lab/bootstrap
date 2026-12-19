@@ -8,8 +8,8 @@ The private repository `network` runs a pinned release of it after every rebuild
 
 Related repositories:
 
-- [project-controller](https://github.com/chain-of-trust-lab/project-controller) registers the roles that bootstrap
-  presents.
+- [repository-controller](https://github.com/chain-of-trust-lab/repository-controller) registers the roles that
+  bootstrap presents.
 - [contexts](https://github.com/chain-of-trust-lab/contexts) publishes the context of the role credential,
   [role/v1](https://chain-of-trust-lab.github.io/contexts/role/v1).
 
@@ -44,8 +44,8 @@ existing connections and credentials, and they resume an interrupted exchange. T
 4. **ProjectConnections** connects every issuing agent to the project agent. It writes `project-connections.json`.
    It calls the issuing agent's `connections().get / delete` and `didExchange().createRequest`, and the project agent's
    `connections().get`.
-5. **RoleRegistration** answers project-controller's role request for every issuing agent, with present-proof v2, until
-   the project agent holds the role.
+5. **RoleRegistration** answers repository-controller's role request for every issuing agent, with present-proof v2,
+   until the project agent holds the role.
    It calls the project agent's `credentials().w3c`, and the issuing agent's `credentials().w3c` and
    `presentProof().records / sendPresentation`.
 
