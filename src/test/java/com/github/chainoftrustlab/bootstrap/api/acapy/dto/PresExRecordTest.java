@@ -1,7 +1,8 @@
 package com.github.chainoftrustlab.bootstrap.api.acapy.dto;
 
+import com.github.chainoftrustlab.bootstrap.api.acapy.dto.PresExRecord.RoleDescriptor;
 import com.github.chainoftrustlab.bootstrap.testing.Data;
-import java.util.Optional;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,12 +15,12 @@ import static org.assertj.core.api.BDDAssertions.then;
 @DisplayName("UT. PresExRecordTest.")
 class PresExRecordTest {
 
-    @DisplayName("T1. WHEN roleDescriptor")
+    @DisplayName("T1. WHEN roleDescriptors")
     @ParameterizedTest(name = "{displayName}. {index}. {0}")
     @MethodSource
-    void test1(String name, PresExRecord target, Optional<String> expected) {
+    void test1(String name, PresExRecord target, List<RoleDescriptor> expected) {
         // when
-        var actual = target.roleDescriptor();
+        var actual = target.roleDescriptors();
 
         // then
         then(actual).isEqualTo(expected);
@@ -27,10 +28,13 @@ class PresExRecordTest {
 
     private static Stream<Arguments> test1() {
         return Stream.of(
-                Arguments.of("one RoleCredential descriptor", record("role.json"), Optional.of("role")),
-                Arguments.of("one descriptor of another type", record("other.json"), Optional.empty()),
-                Arguments.of("two RoleCredential descriptors", record("two.roles.json"), Optional.empty()),
-                Arguments.of("no request", Data.parse("{}", PresExRecord.class), Optional.empty())
+                Arguments.of("the organization's and the repository's", record("organization.and.repository.json"), List.of(
+                        new RoleDescriptor("organization", "did:sov:DidO"),
+                        new RoleDescriptor("repository", "did:sov:DidRepository"))),
+                Arguments.of("one that names no issuer", record("role.json"), List.of(new RoleDescriptor("role", ""))),
+                Arguments.of("one descriptor of another type", record("other.json"), List.of()),
+                Arguments.of("a role and another type", record("role.and.other.json"), List.of()),
+                Arguments.of("no request", Data.parse("{}", PresExRecord.class), List.of())
         );
     }
 

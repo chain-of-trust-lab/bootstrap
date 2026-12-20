@@ -27,7 +27,7 @@ class RoleCredentialsFileTest {
     @Test
     void test1() throws IOException {
         // given
-        var target = RoleCredentialsFile.in(outputDir);
+        var target = RoleCredentialsFile.ofOrganizationIn(outputDir);
         var anoncreds = Data.read("%s/anoncreds.json".formatted(ROOT), AnonCredsCredential.class);
         var jsonLd = Data.read("%s/json-ld.json".formatted(ROOT), W3cRecord.class);
         var holder = new Holder("build", new Did("DidBuild"), "c-build", new RoleCredential(anoncreds, jsonLd));

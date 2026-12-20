@@ -7,42 +7,46 @@ import com.github.chainoftrustlab.bootstrap.domain.Did;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.List;
+import java.util.Optional;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-/// The prover side of present-proof v2 for one role: the holder answers repository-controller's role request with its
-/// JSON-LD role credential until the project agent holds the role.
-record RolePresentation(Context context, Actor holder, Actor custodian, Did issuerDid, String connectionId) {
+record RolePresentation(Context context, Actor holder, Actor repository, Did issuerDid, String connectionId) {
     boolean registered() {
-        return RoleCredentials.INSTANCE.findJsonLd(custodian.agent(), holder, issuerDid).isPresent();
+        var wallet = repository.agent();
+        return RoleCredentials.INSTANCE.findJsonLd(wallet, holder, issuerDid).isPresent()
+                && RoleCredentials.INSTANCE.findJsonLd(wallet, holder, repository.did()).isPresent();
     }
 
-    void run(W3cRecord credential) {
+    void run(W3cRecord fromOrganization, W3cRecord fromRepository) {
         var wait = Wait.exchange(context.time());
-        var what = "%s to register the role of %s".formatted(custodian.name(), holder.name());
+        var what = "%s to register the role of %s".formatted(repository.name(), holder.name());
         var done = wait.until(what, () -> {
             if (registered()) return true;
-            present(credential.recordId());
+            present(fromOrganization, fromRepository);
             return false;
         });
 
         if (!done) {
-            throw Fail.ofRoleNotRegistered(custodian.name(), holder.role().term(), holder.name(), wait.timeoutSeconds(),
+            throw Fail.ofRoleNotRegistered(repository.name(), holder.role().term(), holder.name(), wait.timeoutSeconds(),
                     lastOutcome(), context.config().agentsDomain());
         }
     }
 
-    private void present(String recordId) {
+    private void present(W3cRecord fromOrganization, W3cRecord fromRepository) {
         var roleRequests = requests("request-received")
                 .stream()
-                .filter(r -> r.roleDescriptor().isPresent());
-        Recorded.newest(roleRequests).ifPresent(request -> sendPresentation(request, recordId));
+                .filter(r -> !r.roleDescriptors().isEmpty());
+        Recorded.newest(roleRequests).ifPresent(request -> sendPresentation(request, fromOrganization, fromRepository));
     }
 
-    private void sendPresentation(PresExRecord request, String recordId) {
-        var descriptor = request.roleDescriptor().orElseThrow();
+    private void sendPresentation(PresExRecord request, W3cRecord fromOrganization, W3cRecord fromRepository) {
+        var recordIds = obj();
+        for (var descriptor : request.roleDescriptors()) {
+            var credential = credentialFor(descriptor, fromOrganization, fromRepository);
+            credential.ifPresent(c -> recordIds.putArray(descriptor.id()).add(c.recordId()));
+        }
 
-        var recordIds = obj(descriptor, List.of(recordId));
         var dif = obj(
                 "issuer_id", holder.did().sov(),
                 "record_ids", recordIds
@@ -50,7 +54,14 @@ record RolePresentation(Context context, Actor holder, Actor custodian, Did issu
         var body = obj("dif", dif);
 
         holder.agent().presentProof().sendPresentation(request.presExId(), body);
-        System.out.println("  role presented");
+        System.out.println("  roles presented");
+    }
+
+    private Optional<W3cRecord> credentialFor(PresExRecord.RoleDescriptor descriptor, W3cRecord fromOrganization, W3cRecord fromRepository) {
+        if (issuerDid.matches(descriptor.issuer())) return Optional.of(fromOrganization);
+        if (repository.did().matches(descriptor.issuer())) return Optional.of(fromRepository);
+
+        return Optional.empty();
     }
 
     private String lastOutcome() {

@@ -4,7 +4,8 @@ import com.github.chainoftrustlab.bootstrap.config.Config;
 import com.github.chainoftrustlab.bootstrap.setup.Context;
 import com.github.chainoftrustlab.bootstrap.setup.LedgerSetup;
 import com.github.chainoftrustlab.bootstrap.setup.Progress;
-import com.github.chainoftrustlab.bootstrap.setup.ProjectConnections;
+import com.github.chainoftrustlab.bootstrap.setup.RepositoryConnections;
+import com.github.chainoftrustlab.bootstrap.setup.RepositoryIssuance;
 import com.github.chainoftrustlab.bootstrap.setup.RoleIssuance;
 import com.github.chainoftrustlab.bootstrap.setup.RoleRegistration;
 import com.github.chainoftrustlab.bootstrap.setup.Startup;
@@ -29,7 +30,8 @@ public final class Main {
         start
                 .andThen(LedgerSetup.INSTANCE::run)
                 .andThen(RoleIssuance.INSTANCE::run)
-                .andThen(ProjectConnections.INSTANCE::run)
+                .andThen(RepositoryConnections.INSTANCE::run)
+                .andThen(RepositoryIssuance.INSTANCE::run)
                 .andThen(RoleRegistration.INSTANCE::run)
                 .apply(Context.of(config, time));
     }

@@ -26,7 +26,7 @@ class ActorsTest {
     void setup() {
         acapy = new StubAcaPy();
         acapy.on("organization", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidO\"}}"));
-        acapy.on("project", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidProject\"}}"));
+        acapy.on("repository", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidRepository\"}}"));
     }
 
     @AfterEach
@@ -38,7 +38,7 @@ class ActorsTest {
     @Test
     void test1() {
         // given
-        var context = acapy.context(outputDir, "project", "organization");
+        var context = acapy.context(outputDir, "repository", "organization");
 
         // when
         var target = Actors.resolve(context);
@@ -47,21 +47,21 @@ class ActorsTest {
         then(target.byRole()).containsOnlyKeys(Role.ORGANIZATION_ISSUER, Role.RELEASE_CUSTODIAN);
         then(target.issuer().agent()).isSameAs(context.agents().get("organization"));
         then(target.issuer().did()).isEqualTo(new Did("DidO"));
-        then(target.custodian().name()).isEqualTo("project");
-        then(target.custodian().did()).isEqualTo(new Did("DidProject"));
+        then(target.custodian().name()).isEqualTo("repository");
+        then(target.custodian().did()).isEqualTo(new Did("DidRepository"));
     }
 
     @DisplayName("T2. GIVEN an agent without a public DID, WHEN resolve, THEN fails")
     @Test
     void test2() {
         // given
-        acapy.on("project", "GET", "/wallet/did/public", Reply.ok("{\"result\": null}"));
+        acapy.on("repository", "GET", "/wallet/did/public", Reply.ok("{\"result\": null}"));
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> Actors.resolve(acapy.context(outputDir, "organization", "project")));
+        var actual = catchThrowableOfType(Fail.class, () -> Actors.resolve(acapy.context(outputDir, "organization", "repository")));
 
         // then
-        then(actual).hasMessage(Fail.ofNoPublicDid("project").getMessage());
+        then(actual).hasMessage(Fail.ofNoPublicDid("repository").getMessage());
     }
 
     @DisplayName("T3. GIVEN a role no configured agent holds, WHEN of, THEN fails")
@@ -71,7 +71,7 @@ class ActorsTest {
         var target = Actors.resolve(acapy.context(outputDir, "organization"));
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.of(Role.DEPLOY_GATE));
+        var actual = catchThrowableOfType(Fail.class, () -> target.of(Role.DEPLOYER));
 
         // then
         then(actual).hasMessage(Fail.ofUnknownAgent("deploy").getMessage());

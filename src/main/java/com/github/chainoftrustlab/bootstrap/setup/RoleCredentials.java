@@ -15,30 +15,30 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.NO_SCOPE;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.PROOF_TYPE;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.REPOSITORY;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_CONTEXT;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_SCHEMA;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCOPE;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.VC_CONTEXT;
 import static com.github.chainoftrustlab.bootstrap.support.Json.flat;
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
-/// The role credential the Organization Issuer gives each actor, as AnonCreds and as W3C JSON-LD: what it contains,
-/// how it is found in a wallet, and how it is issued when it is missing.
 public enum RoleCredentials {
     INSTANCE;
 
-    /// Finds the holder's role credential in both formats, issues what is missing over the connection, and checks that
-    /// both say what the Organization Issuer states.
-    public RoleCredential ensure(Actor issuer, String credDefId, Actor holder, String connectionId, Wait.Time time) {
-        var issuance = new Issuance(issuer, credDefId, holder, connectionId, time);
+    public RoleCredential ensure(
+            Actor issuer,
+            String credDefId,
+            Actor holder,
+            String connectionId,
+            Optional<String> scope,
+            Wait.Time time
+    ) {
+        var issuance = new Issuance(issuer, credDefId, holder, connectionId, scope, time);
         return new RoleCredential(issuance.anoncreds(), issuance.jsonLd());
     }
 
-    /// The newest JSON-LD role credential about the holder, issued by the issuer DID, in the given wallet: the holder's own
-    /// or the project agent's.
     public Optional<W3cRecord> findJsonLd(AgentAdmin wallet, Actor holder, Did issuerDid) {
         var term = holder.role().term();
         return wallet.credentials().w3c(List.of(holder.did().sov()))
@@ -49,14 +49,21 @@ public enum RoleCredentials {
                 .reduce((first, second) -> second);
     }
 
-    private record Issuance(Actor issuer, String credDefId, Actor holder, String connectionId, Wait.Time time) {
+    private record Issuance(
+            Actor issuer,
+            String credDefId,
+            Actor holder,
+            String connectionId,
+            Optional<String> scope,
+            Wait.Time time
+    ) {
         AnonCredsCredential anoncreds() {
             var role = holder.role().anoncreds();
             var credential = findOrIssue("indy", role, this::findAnoncreds, this::anoncredsOffer);
             new Check()
                     .equal("role", credential.attr("role"), role)
                     .equal("holder_did", credential.attr("holder_did"), subject())
-                    .equal("scope", credential.attr("scope"), SCOPE)
+                    .equal("scope", credential.attr("scope"), anoncredsScope())
                     .present("issued_at", credential.attr("issued_at"))
                     .orFail("%s holds an AnonCreds %s credential".formatted(holder.name(), role));
             return credential;
@@ -73,7 +80,7 @@ public enum RoleCredentials {
                     .equal("credentialSubject.id", credentialSubject.path("id").asText(), subject())
                     // credentialSubject.type may come back as a one-item list
                     .equal("credentialSubject.type", texts(credentialSubject.path("type")), List.of(role.actorType().term()))
-                    .equal("credentialSubject.scope", credentialSubject.path("scope").asText(), REPOSITORY)
+                    .equal("credentialSubject.scope", credentialSubject.path("scope").asText(), scope.orElse(""))
                     .present("issuanceDate", vc.path("issuanceDate").asText())
                     .equal("proof.type", vc.path("proof").path("type").asText(), PROOF_TYPE)
                     .startsWith("proof.verificationMethod", vc.path("proof").path("verificationMethod").asText(),
@@ -108,13 +115,19 @@ public enum RoleCredentials {
                     "attributes", List.of(
                             obj("name", "role", "value", holder.role().anoncreds()),
                             obj("name", "holder_did", "value", subject()),
-                            obj("name", "scope", "value", SCOPE),
+                            obj("name", "scope", "value", anoncredsScope()),
                             obj("name", "issued_at", "value", now()))));
             return offer;
         }
 
         private ObjectNode jsonLdOffer() {
             var role = holder.role();
+            var credentialSubject = obj(
+                    "id", subject(),
+                    "type", role.actorType().term(),
+                    "role", role.term()
+            );
+            scope.ifPresent(repository -> credentialSubject.put("scope", repository));
             return CredentialExchange.offer(connectionId, obj("ld_proof", obj(
                     "credential", obj(
                             "@context", List.of(VC_CONTEXT, ROLE_CONTEXT),
@@ -122,12 +135,12 @@ public enum RoleCredentials {
                             "issuer", issuer.did().sov(),
                             "issuanceDate", now(),
                             "credentialSchema", obj("id", ROLE_SCHEMA, "type", "JsonSchemaValidator2018"),
-                            "credentialSubject", obj(
-                                    "id", subject(),
-                                    "type", role.actorType().term(),
-                                    "role", role.term(),
-                                    "scope", REPOSITORY)),
+                            "credentialSubject", credentialSubject),
                     "options", obj("proofType", PROOF_TYPE))));
+        }
+
+        private String anoncredsScope() {
+            return scope.orElse(NO_SCOPE);
         }
 
         private String subject() {

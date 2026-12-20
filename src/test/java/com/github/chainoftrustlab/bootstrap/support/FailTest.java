@@ -33,11 +33,11 @@ class FailTest {
                         "build holds a credential with unexpected values: a is 1; b is missing"),
                 Arguments.of("DID not on the ledger, with the hint", Fail.ofDidNotOnLedger("organization", "DidO"),
                         Expected.DID_NOT_ON_LEDGER),
-                Arguments.of("issuer_did changed, agent named twice", Fail.ofIssuerDidChanged("project"),
+                Arguments.of("issuer_did changed, agent named twice", Fail.ofIssuerDidChanged("repository"),
                         Expected.ISSUER_DID_CHANGED),
                 Arguments.of(
                         "role not registered, six values",
-                        Fail.ofRoleNotRegistered("project", "Builder", "build", 180, "no request received", "lab.example"),
+                        Fail.ofRoleNotRegistered("repository", "Builder", "build", 180, "no request received", "lab.example"),
                         Expected.ROLE_NOT_REGISTERED
                 ),
                 Arguments.of("missing admin keys, with the usage", Fail.ofMissingAdminKeys(),
@@ -52,16 +52,16 @@ class FailTest {
                 recreate the agents (./destroy.sh 03.agents && ./create.sh 03.agents) and run the bootstrap again.""";
 
         private static final String ISSUER_DID_CHANGED = """
-                04.bootstrap/ledger-ids.json had no or another issuer_did before this run, so the project agent's controller \
+                04.bootstrap/ledger-ids.json had no or another issuer_did before this run, so the repository agent's controller \
                 does not trust the organization yet.
-                Run ./create.sh 03.agents, which replaces the project agent with the new issuer_did, then run the bootstrap \
+                Run ./create.sh 03.agents, which replaces the repository agent with the new issuer_did, then run the bootstrap \
                 again.""";
 
         private static final String ROLE_NOT_REGISTERED = """
-                project did not register the Builder role of build within 180s (no request received).
-                Check repository-controller on the project agent: ssh ec2-user@project.lab.example journalctl -u repository-controller.
+                repository did not register the Builder role of build within 180s (no request received).
+                Check repository-controller on the repository agent: ssh ec2-user@repository.lab.example journalctl -u repository-controller.
                 It trusts the issuer_did that 04.bootstrap/ledger-ids.json had when ./create.sh 03.agents last created the \
-                project agent.""";
+                repository agent.""";
 
         private static final String MISSING_ADMIN_KEYS = """
                 expected the admin API keys on stdin, as a JSON object by agent name

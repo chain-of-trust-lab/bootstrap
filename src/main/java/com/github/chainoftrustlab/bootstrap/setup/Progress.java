@@ -18,7 +18,15 @@ public sealed interface Progress {
             Context context,
             Actors actors,
             LedgerSetup.Result ledger,
-            SequencedMap<Role, String> connectionIds
+            SequencedMap<Role, String> actorSideConnectionIds,
+            SequencedMap<Role, String> repositorySideConnectionIds
+    ) implements Progress {}
+
+    record RepositoryIssued(
+            Context context,
+            Actors actors,
+            LedgerSetup.Result ledger,
+            SequencedMap<Role, String> actorSideConnectionIds
     ) implements Progress {}
 
     record Registered(Context context, Actors actors) implements Progress {}

@@ -16,11 +16,12 @@ public record LedgerIdsFile(JsonFile file) {
                 .orElse("");
     }
 
-    public void write(String ledgerHost, Did issuerDid, String schemaId, String credDefId) {
+    public void write(String ledgerHost, Did issuerDid, String schemaId, String credDefId, String repositoryCredDefId) {
         file.write(obj(
                 "ledger_host", ledgerHost,
                 "issuer_did", issuerDid.id(),
                 "schema_id", schemaId,
-                "cred_def_id", credDefId));
+                "cred_def_id", credDefId,
+                "repository_cred_def_id", repositoryCredDefId));
     }
 }

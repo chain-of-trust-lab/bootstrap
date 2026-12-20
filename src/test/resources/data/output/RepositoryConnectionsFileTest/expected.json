@@ -1,5 +1,5 @@
 {
-  "project_did": "DidProject",
+  "repository_did": "DidRepository",
   "connections": [
     {
       "agent": "build",

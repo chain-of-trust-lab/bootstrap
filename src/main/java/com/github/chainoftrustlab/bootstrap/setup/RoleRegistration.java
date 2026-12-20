@@ -5,26 +5,27 @@ import com.github.chainoftrustlab.bootstrap.support.Fail;
 public enum RoleRegistration {
     INSTANCE;
 
-    public Progress.Registered run(Progress.Connected connected) {
-        var context = connected.context();
-        var actors = connected.actors();
-        var ledger = connected.ledger();
-        var custodian = actors.custodian();
+    public Progress.Registered run(Progress.RepositoryIssued issued) {
+        var context = issued.context();
+        var actors = issued.actors();
+        var ledger = issued.ledger();
+        var repository = actors.custodian();
 
-        for (var entry : connected.connectionIds().entrySet()) {
+        for (var entry : issued.actorSideConnectionIds().entrySet()) {
             var holder = actors.of(entry.getKey());
-            var presentation = new RolePresentation(context, holder, custodian, ledger.issuerDid(), entry.getValue());
-            System.out.printf("%s: %s role on %s%n", holder.name(), holder.role().term(), custodian.name());
+            var presentation = new RolePresentation(context, holder, repository, ledger.issuerDid(), entry.getValue());
+            System.out.printf("%s: %s role on %s%n", holder.name(), holder.role().term(), repository.name());
 
             if (presentation.registered()) {
                 System.out.println("  role registered");
                 continue;
             }
 
-            if (ledger.issuerDidChanged()) throw Fail.ofIssuerDidChanged(custodian.name());
+            if (ledger.issuerDidChanged()) throw Fail.ofIssuerDidChanged(repository.name());
 
-            var credential = RoleCredentials.INSTANCE.findJsonLd(holder.agent(), holder, ledger.issuerDid()).orElseThrow();
-            presentation.run(credential);
+            var fromOrganization = RoleCredentials.INSTANCE.findJsonLd(holder.agent(), holder, ledger.issuerDid()).orElseThrow();
+            var fromRepository = RoleCredentials.INSTANCE.findJsonLd(holder.agent(), holder, repository.did()).orElseThrow();
+            presentation.run(fromOrganization, fromRepository);
             System.out.println("  role registered");
         }
 

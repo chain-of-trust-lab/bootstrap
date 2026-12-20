@@ -51,22 +51,41 @@ class BootstrapTest {
 
         // then
         then(first).hasMessageContaining("had no or another issuer_did before this run");
-        then(count(second, "  role presented")).as(second).isEqualTo(6);
+        then(count(second, "  roles presented")).as(second).isEqualTo(6);
         then(count(second, "  role registered")).as(second).isEqualTo(6);
         then(third).doesNotContain("requested", "offer sent", "presented");
-        then(count(third, "  indy credential exists")).as(third).isEqualTo(7);
-        then(count(third, "  ld_proof credential exists")).as(third).isEqualTo(7);
+        then(count(third, "  indy credential exists")).as(third).isEqualTo(13);
+        then(count(third, "  ld_proof credential exists")).as(third).isEqualTo(13);
 
-        var credentials = read("role-credentials.json");
-        then(credentials.path("issuer_did").asText()).isEqualTo("DidOrganization");
-        then(credentials.path("credentials").size()).isEqualTo(7);
-        var deploy = credentials.path("credentials").path(5);
+        var fromOrganization = read("role-credentials.json");
+        then(fromOrganization.path("issuer_did").asText()).isEqualTo("DidOrganization");
+        then(fromOrganization.path("credentials").size()).isEqualTo(7);
+        var repository = fromOrganization.path("credentials").path(0);
+        then(repository.path("agent").asText()).isEqualTo("repository");
+        then(repository.path("json_ld").path("role").asText()).isEqualTo("ReleaseCustodian");
+        then(repository.path("json_ld").path("scope").asText()).isEqualTo("https://github.com/chain-of-trust-lab/rest-api");
+        var deploy = fromOrganization.path("credentials").path(6);
         then(deploy.path("agent").asText()).isEqualTo("deploy");
-        then(deploy.path("anoncreds").path("role").asText()).isEqualTo("Deploy Gate");
-        then(deploy.path("json_ld").path("role").asText()).isEqualTo("DeployGate");
+        then(deploy.path("anoncreds").path("role").asText()).isEqualTo("Deployer");
+        then(deploy.path("anoncreds").path("scope").asText()).isEmpty();
+        then(deploy.path("json_ld").path("role").asText()).isEqualTo("Deployer");
         then(deploy.path("json_ld").path("type").asText()).isEqualTo("Service");
-        then(read("project-connections.json").path("connections").size()).isEqualTo(6);
-        then(read("ledger-ids.json").path("cred_def_id").asText()).isEqualTo("DidOrganization:3:CL:1:role");
+        then(deploy.path("json_ld").path("scope").asText()).isEmpty();
+
+        var fromRepository = read("repository-role-credentials.json");
+        then(fromRepository.path("issuer_did").asText()).isEqualTo("DidRepository");
+        then(fromRepository.path("cred_def_id").asText()).isEqualTo("DidRepository:3:CL:1:role");
+        then(fromRepository.path("credentials").size()).isEqualTo(6);
+        var gatekeeper = fromRepository.path("credentials").path(1);
+        then(gatekeeper.path("agent").asText()).isEqualTo("gatekeeper");
+        then(gatekeeper.path("json_ld").path("type").asText()).isEqualTo("Human");
+        then(gatekeeper.path("anoncreds").path("scope").asText()).isEqualTo("https://github.com/chain-of-trust-lab/rest-api");
+        then(gatekeeper.path("json_ld").path("scope").asText()).isEqualTo("https://github.com/chain-of-trust-lab/rest-api");
+
+        then(read("repository-connections.json").path("connections").size()).isEqualTo(6);
+        var ledgerIds = read("ledger-ids.json");
+        then(ledgerIds.path("cred_def_id").asText()).isEqualTo("DidOrganization:3:CL:1:role");
+        then(ledgerIds.path("repository_cred_def_id").asText()).isEqualTo("DidRepository:3:CL:1:role");
     }
 
     @DisplayName("T2. GIVEN a bootstrapped network and a recreated agent, WHEN run, THEN replaces the connections it no longer knows")
@@ -82,7 +101,7 @@ class BootstrapTest {
 
         // then
         then(output).contains("  removed 1 stale connection(s): maintainer does not know them (recreated?)");
-        then(count(output, "  ld_proof credential exists")).as(output).isEqualTo(7);
+        then(count(output, "  ld_proof credential exists")).as(output).isEqualTo(13);
     }
 
     private JsonNode read(String name) throws IOException {

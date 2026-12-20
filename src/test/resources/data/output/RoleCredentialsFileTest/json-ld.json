@@ -6,9 +6,8 @@
     "issuanceDate": "2026-01-01T00:00:00Z",
     "credentialSubject": {
       "id": "did:sov:DidBuild",
-      "type": ["Stage"],
-      "role": "Builder",
-      "scope": "https://github.com/chain-of-trust-lab/rest-api"
+      "type": ["Service"],
+      "role": "Builder"
     }
   }
 }

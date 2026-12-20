@@ -11,14 +11,14 @@
       "anoncreds": {
         "credential_id": "r-build",
         "role": "Builder",
-        "scope": "project:github.com/chain-of-trust-lab/rest-api",
+        "scope": "",
         "issued_at": "2026-01-01T00:00:00Z"
       },
       "json_ld": {
         "record_id": "w-build",
         "role": "Builder",
-        "type": "Stage",
-        "scope": "https://github.com/chain-of-trust-lab/rest-api",
+        "type": "Service",
+        "scope": "",
         "issuance_date": "2026-01-01T00:00:00Z"
       }
     }

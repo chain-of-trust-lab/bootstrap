@@ -43,4 +43,18 @@ class CheckTest {
         // when, then
         thenCode(() -> target.orFail("never")).doesNotThrowAnyException();
     }
+
+    @DisplayName("T3. GIVEN an empty value where another is expected, WHEN orFail, THEN quotes the empty value")
+    @Test
+    void test3() {
+        // given
+        var target = new Check().equal("scope", "", "https://github.com/chain-of-trust-lab/rest-api");
+
+        // when
+        var actual = catchThrowableOfType(Fail.class, () -> target.orFail("repository holds a credential"));
+
+        // then
+        then(actual).hasMessage("""
+                repository holds a credential with unexpected values: scope is "", expected https://github.com/chain-of-trust-lab/rest-api""");
+    }
 }

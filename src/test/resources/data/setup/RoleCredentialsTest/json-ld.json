@@ -8,9 +8,8 @@
     "credentialSchema": {"id": "https://chain-of-trust-lab.github.io/contexts/role/v1.schema.json", "type": "JsonSchemaValidator2018"},
     "credentialSubject": {
       "id": "did:sov:DidBuild",
-      "type": ["Stage"],
-      "role": "Builder",
-      "scope": "https://github.com/chain-of-trust-lab/rest-api"
+      "type": ["Service"],
+      "role": "Builder"
     },
     "proof": {"type": "Ed25519Signature2018", "verificationMethod": "did:sov:DidO#key-1"}
   }

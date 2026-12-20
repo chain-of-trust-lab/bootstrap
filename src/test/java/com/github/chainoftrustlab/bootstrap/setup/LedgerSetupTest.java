@@ -21,6 +21,7 @@ import static org.assertj.core.api.BDDAssertions.then;
 class LedgerSetupTest {
     private static final String SCHEMA = "DidO:2:RoleCredential:1.0";
     private static final String CRED_DEF = "DidO:3:CL:1:role";
+    private static final String REPOSITORY_CRED_DEF = "DidR:3:CL:1:role";
 
     @TempDir
     private Path outputDir;
@@ -32,9 +33,14 @@ class LedgerSetupTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        var actors = acapy.actors(acapy.actor(Role.ORGANIZATION_ISSUER, "DidO"));
-        started = new Progress.Started(acapy.context(outputDir, "organization"), actors);
+        var actors = acapy.actors(
+                acapy.actor(Role.ORGANIZATION_ISSUER, "DidO"),
+                acapy.actor(Role.RELEASE_CUSTODIAN, "DidR")
+        );
+        started = new Progress.Started(acapy.context(outputDir, "organization", "repository"), actors);
         acapy.on("organization", "GET", "/ledger/did-verkey", Reply.ok("{\"verkey\": \"V1\"}"));
+        acapy.on("repository", "GET", "/ledger/did-verkey", Reply.ok("{\"verkey\": \"V2\"}"));
+        credDefOnLedger("repository", REPOSITORY_CRED_DEF);
     }
 
     @AfterEach
@@ -65,10 +71,18 @@ class LedgerSetupTest {
         var actual = target.run(started);
 
         // then
-        then(actual.ledger()).isEqualTo(new LedgerSetup.Result(new Did("DidO"), SCHEMA, CRED_DEF, true));
+        then(actual.ledger()).isEqualTo(new LedgerSetup.Result(new Did("DidO"), SCHEMA, CRED_DEF, REPOSITORY_CRED_DEF, true));
         then(acapy.calls("organization", "POST", "/schemas")).isEmpty();
         then(acapy.calls("organization", "POST", "/credential-definitions")).isEmpty();
-        then(Files.readString(outputDir.resolve("ledger-ids.json"))).contains("\"cred_def_id\": \"%s\"".formatted(CRED_DEF));
+        then(acapy.calls("repository", "POST", "/credential-definitions")).isEmpty();
+        then(acapy.call("repository", "GET", "/credential-definitions/created").query())
+                .containsEntry("schema_id", SCHEMA)
+                .containsEntry("issuer_did", "DidR");
+        var ledgerIds = Files.readString(outputDir.resolve("ledger-ids.json"));
+        then(ledgerIds).contains(
+                "\"cred_def_id\": \"%s\"".formatted(CRED_DEF),
+                "\"repository_cred_def_id\": \"%s\"".formatted(REPOSITORY_CRED_DEF)
+        );
     }
 
     @DisplayName("T3. GIVEN ledger-ids.json with the same issuer_did, WHEN run, THEN the issuer DID did not change")
@@ -121,15 +135,52 @@ class LedgerSetupTest {
         then(acapy.calls("organization", "GET", "/credential-definitions/DidO:3:CL:1:other")).isEmpty();
     }
 
-    private void onLedger(String schemaId, String credDefId) {
-        var schemaIds = "{\"schema_ids\": [\"%s\"]}".formatted(schemaId);
-        var schema = "{\"schema\": {\"id\": \"%s\"}}".formatted(schemaId);
+    @DisplayName("T6. GIVEN the repository's DID is not on the ledger, WHEN run, THEN fails: the repository writes its own credential definition")
+    @Test
+    void test6() {
+        // given
+        onLedger(SCHEMA, CRED_DEF);
+        acapy.on("repository", "GET", "/ledger/did-verkey", new Reply(404, "{}"));
+
+        // when
+        var actual = catchThrowableOfType(Fail.class, () -> target.run(started));
+
+        // then
+        then(actual).hasMessage(Fail.ofDidNotOnLedger("repository", new Did("DidR")).getMessage());
+    }
+
+    @DisplayName("T7. GIVEN the repository has no credential definition, WHEN run, THEN it creates one on the organization's schema")
+    @Test
+    void test7() {
+        // given
+        onLedger(SCHEMA, CRED_DEF);
+        acapy.on("repository", "GET", "/credential-definitions/created", Reply.ok("{\"credential_definition_ids\": []}"));
+        acapy.on("repository", "POST", "/credential-definitions",
+                Reply.ok("{\"credential_definition_id\": \"%s\"}".formatted(REPOSITORY_CRED_DEF)));
+
+        // when
+        var actual = target.run(started);
+
+        // then
+        then(actual.ledger().repositoryCredDefId()).isEqualTo(REPOSITORY_CRED_DEF);
+        then(acapy.call("repository", "POST", "/credential-definitions").body()).contains("\"schema_id\":\"%s\"".formatted(SCHEMA));
+        then(acapy.calls("organization", "POST", "/credential-definitions")).isEmpty();
+    }
+
+    private void credDefOnLedger(String agent, String credDefId) {
         var credDefIds = "{\"credential_definition_ids\": [\"%s\"]}".formatted(credDefId);
         var credDef = "{\"credential_definition\": {\"id\": \"%s\"}}".formatted(credDefId);
 
+        acapy.on(agent, "GET", "/credential-definitions/created", Reply.ok(credDefIds));
+        acapy.on(agent, "GET", "/credential-definitions/%s".formatted(credDefId), Reply.ok(credDef));
+    }
+
+    private void onLedger(String schemaId, String credDefId) {
+        var schemaIds = "{\"schema_ids\": [\"%s\"]}".formatted(schemaId);
+        var schema = "{\"schema\": {\"id\": \"%s\"}}".formatted(schemaId);
+
         acapy.on("organization", "GET", "/schemas/created", Reply.ok(schemaIds));
         acapy.on("organization", "GET", "/schemas/%s".formatted(schemaId), Reply.ok(schema));
-        acapy.on("organization", "GET", "/credential-definitions/created", Reply.ok(credDefIds));
-        acapy.on("organization", "GET", "/credential-definitions/%s".formatted(credDefId), Reply.ok(credDef));
+        credDefOnLedger("organization", credDefId);
     }
 }

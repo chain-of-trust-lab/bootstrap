@@ -1,0 +1,29 @@
+{
+  "pres_ex_id": "p3",
+  "state": "request-received",
+  "by_format": {
+    "pres_request": {
+      "dif": {
+        "presentation_definition": {
+          "input_descriptors": [
+            {
+              "id": "organization",
+              "schema": [{"uri": "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential"}],
+              "constraints": {"fields": [
+                {"path": ["$.credentialSubject.role"]},
+                {"path": ["$.issuer"], "filter": {"type": "string", "const": "did:sov:DidO"}}
+              ]}
+            },
+            {
+              "id": "repository",
+              "schema": [{"uri": "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential"}],
+              "constraints": {"fields": [
+                {"path": ["$.issuer"], "filter": {"type": "string", "const": "did:sov:DidRepository"}}
+              ]}
+            }
+          ]
+        }
+      }
+    }
+  }
+}

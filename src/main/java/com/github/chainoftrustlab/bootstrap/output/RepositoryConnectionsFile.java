@@ -7,7 +7,7 @@ import java.util.List;
 
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
-public record ProjectConnectionsFile(JsonFile file) {
+public record RepositoryConnectionsFile(JsonFile file) {
 
     public record Connection(String agent, Did did, String connectionId) {
         private ObjectNode apply() {
@@ -19,13 +19,13 @@ public record ProjectConnectionsFile(JsonFile file) {
         }
     }
 
-    public static ProjectConnectionsFile in(Path directory) {
-        return new ProjectConnectionsFile(new JsonFile(directory.resolve("project-connections.json")));
+    public static RepositoryConnectionsFile in(Path directory) {
+        return new RepositoryConnectionsFile(new JsonFile(directory.resolve("repository-connections.json")));
     }
 
-    public void write(Did projectDid, List<Connection> connections) {
+    public void write(Did repositoryDid, List<Connection> connections) {
         file.write(obj(
-                "project_did", projectDid.id(),
+                "repository_did", repositoryDid.id(),
                 "connections", connections.stream()
                         .map(Connection::apply)
                         .toList()));

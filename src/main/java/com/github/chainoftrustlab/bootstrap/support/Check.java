@@ -7,8 +7,15 @@ public final class Check {
     private final List<String> problems = new ArrayList<>();
 
     public Check equal(String field, Object actual, Object expected) {
-        if (!actual.equals(expected)) problems.add("%s is %s, expected %s".formatted(field, actual, expected));
+        if (!actual.equals(expected)) {
+            problems.add("%s is %s, expected %s".formatted(field, quotedWhenEmpty(actual), quotedWhenEmpty(expected)));
+        }
+
         return this;
+    }
+
+    private static Object quotedWhenEmpty(Object value) {
+        return "".equals(value) ? "\"\"" : value;
     }
 
     public Check present(String field, String actual) {

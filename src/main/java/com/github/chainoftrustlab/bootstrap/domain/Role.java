@@ -4,28 +4,26 @@ import com.github.chainoftrustlab.bootstrap.support.Fail;
 import java.util.Arrays;
 import java.util.List;
 
-import static com.github.chainoftrustlab.bootstrap.domain.ActorType.PERSON;
+import static com.github.chainoftrustlab.bootstrap.domain.ActorType.HUMAN;
 import static com.github.chainoftrustlab.bootstrap.domain.ActorType.SERVICE;
-import static com.github.chainoftrustlab.bootstrap.domain.ActorType.STAGE;
 
 public enum Role {
     ORGANIZATION_ISSUER("organization", "Organization Issuer", SERVICE),
-    AUTHORIZED_MAINTAINER("maintainer", "Authorized Maintainer", PERSON),
-    RELEASE_APPROVER("approver", "Release Approver", PERSON),
-    BUILDER("build", "Builder", STAGE),
-    TESTER("test", "Tester", STAGE),
-    PUBLISHER("deliver", "Publisher", STAGE),
-    DEPLOY_GATE("deploy", "Deploy Gate", SERVICE),
-    RELEASE_CUSTODIAN("project", "Release Custodian", SERVICE);
+    AUTHORIZED_MAINTAINER("maintainer", "Authorized Maintainer", HUMAN),
+    GATEKEEPER("gatekeeper", "Gatekeeper", HUMAN),
+    BUILDER("build", "Builder", SERVICE),
+    TESTER("test", "Tester", SERVICE),
+    PUBLISHER("publish", "Publisher", SERVICE),
+    DEPLOYER("deploy", "Deployer", SERVICE),
+    RELEASE_CUSTODIAN("repository", "Release Custodian", SERVICE);
 
-    public static final List<Role> ISSUANCE_ORDER = List.of(
+    public static final List<Role> ACTORS = List.of(
             AUTHORIZED_MAINTAINER,
-            RELEASE_APPROVER,
+            GATEKEEPER,
             BUILDER,
             TESTER,
             PUBLISHER,
-            DEPLOY_GATE,
-            RELEASE_CUSTODIAN
+            DEPLOYER
     );
 
     private final String agent;

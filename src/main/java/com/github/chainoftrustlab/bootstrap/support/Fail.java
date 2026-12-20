@@ -36,6 +36,8 @@ public final class Fail extends RuntimeException {
     private static final String CRED_DEF_FAILED = "POST /credential-definitions failed (%d): %s";
     private static final String NO_CRED_DEF_ID = "POST /credential-definitions returned no id: %s";
 
+    private static final String NO_ACCEPTED_CONNECTION = "%s shows no active connection from %s";
+
     private static final String EXCHANGE_ABANDONED = "exchange with %s was abandoned (holder: %s, issuer: %s)";
     private static final String NO_CREDENTIAL_AFTER_EXCHANGE = "%s has no %s %s credential after the exchange";
     private static final String UNEXPECTED_VALUES = "%s with unexpected values: %s";
@@ -122,6 +124,10 @@ public final class Fail extends RuntimeException {
         return new Fail(NO_CRED_DEF_ID.formatted(body));
     }
 
+    public static Fail ofNoAcceptedConnection(String agent, String requester) {
+        return new Fail(NO_ACCEPTED_CONNECTION.formatted(agent, requester));
+    }
+
     public static Fail ofExchangeAbandoned(String holder, String holderState, String issuerState) {
         return new Fail(EXCHANGE_ABANDONED.formatted(holder, holderState, issuerState));
     }
@@ -134,13 +140,13 @@ public final class Fail extends RuntimeException {
         return new Fail(UNEXPECTED_VALUES.formatted(what, String.join("; ", problems)));
     }
 
-    public static Fail ofIssuerDidChanged(String projectAgent) {
-        return new Fail(ISSUER_DID_CHANGED.formatted(projectAgent));
+    public static Fail ofIssuerDidChanged(String repositoryAgent) {
+        return new Fail(ISSUER_DID_CHANGED.formatted(repositoryAgent));
     }
 
-    public static Fail ofRoleNotRegistered(String projectAgent, String role, String agent, int seconds,
+    public static Fail ofRoleNotRegistered(String repositoryAgent, String role, String agent, int seconds,
             String outcome, String agentsDomain) {
-        return new Fail(ROLE_NOT_REGISTERED.formatted(projectAgent, role, agent, seconds, outcome, agentsDomain));
+        return new Fail(ROLE_NOT_REGISTERED.formatted(repositoryAgent, role, agent, seconds, outcome, agentsDomain));
     }
 
     public static Fail ofWriteFailed(Object path, String reason) {

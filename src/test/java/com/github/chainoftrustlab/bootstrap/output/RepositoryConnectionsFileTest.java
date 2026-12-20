@@ -1,7 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
 import com.github.chainoftrustlab.bootstrap.domain.Did;
-import com.github.chainoftrustlab.bootstrap.output.ProjectConnectionsFile.Connection;
+import com.github.chainoftrustlab.bootstrap.output.RepositoryConnectionsFile.Connection;
 import com.github.chainoftrustlab.bootstrap.testing.Data;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,26 +13,26 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
-@DisplayName("UT. ProjectConnectionsFileTest.")
-class ProjectConnectionsFileTest {
+@DisplayName("UT. RepositoryConnectionsFileTest.")
+class RepositoryConnectionsFileTest {
     @TempDir
     private Path outputDir;
 
-    @DisplayName("T1. GIVEN the issuing agents' connections, WHEN write, THEN project-connections.json lists them in order")
+    @DisplayName("T1. GIVEN the actors' connections, WHEN write, THEN repository-connections.json lists them in order")
     @Test
     void test1() throws IOException {
         // given
-        var target = ProjectConnectionsFile.in(outputDir);
+        var target = RepositoryConnectionsFile.in(outputDir);
         var connections = List.of(
                 new Connection("build", new Did("DidBuild"), "c-build"),
                 new Connection("deploy", new Did("DidDeploy"), "c-deploy")
         );
 
         // when
-        target.write(new Did("DidProject"), connections);
+        target.write(new Did("DidRepository"), connections);
 
         // then
-        var actual = Files.readString(outputDir.resolve("project-connections.json"));
-        then(actual).isEqualTo(Data.text("output/ProjectConnectionsFileTest/expected.json"));
+        var actual = Files.readString(outputDir.resolve("repository-connections.json"));
+        then(actual).isEqualTo(Data.text("output/RepositoryConnectionsFileTest/expected.json"));
     }
 }

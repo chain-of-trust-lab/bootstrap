@@ -21,17 +21,26 @@ import static org.assertj.core.api.BDDAssertions.then;
 @DisplayName("UT. RoleRegistrationTest.")
 class RoleRegistrationTest {
     private static final String RECORDS = "/present-proof-2.0/records";
-    private static final String ROLE_CREDENTIAL = """
-            {"record_id": "w-build", "cred_value": {
+    private static final String FROM_ORGANIZATION = """
+            {"record_id": "w-organization", "cred_value": {
                 "type": ["VerifiableCredential", "RoleCredential"],
                 "issuer": "did:sov:DidO",
                 "credentialSubject": {"id": "did:sov:DidBuild", "role": "Builder"}
             }}""";
+    private static final String FROM_REPOSITORY = """
+            {"record_id": "w-repository", "cred_value": {
+                "type": ["VerifiableCredential", "RoleCredential"],
+                "issuer": "did:sov:DidRepository",
+                "credentialSubject": {"id": "did:sov:DidBuild", "role": "Builder", "scope": "https://github.com/chain-of-trust-lab/rest-api"}
+            }}""";
     private static final String ROLE_REQUEST = """
             {"pres_ex_id": "p1", "state": "request-received", "created_at": "1", "by_format": {"pres_request": {"dif": {
-                "presentation_definition": {"input_descriptors": [{"id": "role", "schema": [
-                    {"uri": "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential"}
-                ]}]}
+                "presentation_definition": {"input_descriptors": [
+                    {"id": "organization", "schema": [{"uri": "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential"}],
+                     "constraints": {"fields": [{"path": ["$.issuer"], "filter": {"const": "did:sov:DidO"}}]}},
+                    {"id": "repository", "schema": [{"uri": "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential"}],
+                     "constraints": {"fields": [{"path": ["$.issuer"], "filter": {"const": "did:sov:DidRepository"}}]}}
+                ]}
             }}}}""";
 
     @TempDir
@@ -40,14 +49,14 @@ class RoleRegistrationTest {
     private StubAcaPy acapy;
     private final RoleRegistration target = RoleRegistration.INSTANCE;
 
-    private final List<String> projectHolds = new ArrayList<>();
+    private final List<String> repositoryHolds = new ArrayList<>();
     private final List<String> buildRecords = new ArrayList<>();
 
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        acapy.on("build", "POST", "/credentials/w3c", Reply.ok("{\"results\": [%s]}".formatted(ROLE_CREDENTIAL)));
-        acapy.on("project", "POST", "/credentials/w3c", _ -> Reply.ok("{\"results\": [%s]}".formatted(String.join(",", projectHolds))));
+        acapy.on("build", "POST", "/credentials/w3c", Reply.ok("{\"results\": [%s,%s]}".formatted(FROM_ORGANIZATION, FROM_REPOSITORY)));
+        acapy.on("repository", "POST", "/credentials/w3c", _ -> Reply.ok("{\"results\": [%s]}".formatted(String.join(",", repositoryHolds))));
         acapy.on("build", "GET", RECORDS, call -> Reply.ok("{\"results\": [%s]}".formatted(String.join(",", buildRecords.stream()
                 .filter(r -> !call.query().containsKey("state") || r.contains("\"state\": \"%s\"".formatted(call.query().get("state"))))
                 .toList()))));
@@ -58,14 +67,14 @@ class RoleRegistrationTest {
         acapy.close();
     }
 
-    @DisplayName("T1. GIVEN the project agent holds the role from the current issuer_did, WHEN run, THEN skips it, even after a change")
+    @DisplayName("T1. GIVEN the repository agent holds both role credentials, WHEN run, THEN skips it, even after an issuer_did change")
     @Test
     void test1() {
         // given
-        projectHolds.add(ROLE_CREDENTIAL);
+        repositoryHolds.addAll(List.of(FROM_ORGANIZATION, FROM_REPOSITORY));
 
         // when
-        var actual = target.run(connected(true));
+        var actual = target.run(issued(true));
 
         // then
         then(actual).isInstanceOf(Progress.Registered.class);
@@ -76,40 +85,41 @@ class RoleRegistrationTest {
     @Test
     void test2() {
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.run(connected(true)));
+        var actual = catchThrowableOfType(Fail.class, () -> target.run(issued(true)));
 
         // then
-        then(actual).hasMessage(Fail.ofIssuerDidChanged("project").getMessage());
+        then(actual).hasMessage(Fail.ofIssuerDidChanged("repository").getMessage());
     }
 
-    @DisplayName("T3. GIVEN a role request, WHEN run, THEN presents the role credential signed with the agent's DID")
+    @DisplayName("T3. GIVEN a role request, WHEN run, THEN presents both role credentials, signed with the agent's DID")
     @Test
     void test3() {
         // given
         buildRecords.add(ROLE_REQUEST);
         acapy.on("build", "POST", "%s/p1/send-presentation".formatted(RECORDS), _ -> {
-            projectHolds.add(ROLE_CREDENTIAL);
+            repositoryHolds.addAll(List.of(FROM_ORGANIZATION, FROM_REPOSITORY));
             return Reply.ok("{}");
         });
 
         // when
-        target.run(connected(false));
+        target.run(issued(false));
 
         // then
         var presentation = acapy.call("build", "POST", "%s/p1/send-presentation".formatted(RECORDS)).body();
-        then(presentation).isEqualTo("{\"dif\":{\"issuer_id\":\"did:sov:DidBuild\",\"record_ids\":{\"role\":[\"w-build\"]}}}");
+        then(presentation).isEqualTo("""
+                {"dif":{"issuer_id":"did:sov:DidBuild","record_ids":{"organization":["w-organization"],"repository":["w-repository"]}}}""");
     }
 
-    private Progress.Connected connected(boolean issuerDidChanged) {
-        var context = acapy.context(outputDir, "organization", "build", "project");
-        var ledger = new LedgerSetup.Result(new Did("DidO"), "S1", "D1", issuerDidChanged);
+    private Progress.RepositoryIssued issued(boolean issuerDidChanged) {
+        var context = acapy.context(outputDir, "organization", "build", "repository");
+        var ledger = new LedgerSetup.Result(new Did("DidO"), "S1", "D1", "D2", issuerDidChanged);
         var actors = acapy.actors(
                 acapy.actor(Role.ORGANIZATION_ISSUER, "DidO"),
                 acapy.actor(Role.BUILDER, "DidBuild"),
-                acapy.actor(Role.RELEASE_CUSTODIAN, "DidProject")
+                acapy.actor(Role.RELEASE_CUSTODIAN, "DidRepository")
         );
-        var connectionIds = new LinkedHashMap<Role, String>();
-        connectionIds.put(Role.BUILDER, "c1");
-        return new Progress.Connected(context, actors, ledger, connectionIds);
+        var actorSideConnectionIds = new LinkedHashMap<Role, String>();
+        actorSideConnectionIds.put(Role.BUILDER, "c1");
+        return new Progress.RepositoryIssued(context, actors, ledger, actorSideConnectionIds);
     }
 }

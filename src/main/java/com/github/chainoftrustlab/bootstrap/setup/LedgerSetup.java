@@ -16,22 +16,37 @@ import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_VERS
 public enum LedgerSetup {
     INSTANCE;
 
-    public record Result(Did issuerDid, String schemaId, String credDefId, boolean issuerDidChanged) {}
+    public record Result(
+            Did issuerDid,
+            String schemaId,
+            String credDefId,
+            String repositoryCredDefId,
+            boolean issuerDidChanged
+    ) {}
 
     public Progress.OnLedger run(Progress.Started started) {
         var context = started.context();
         var issuer = started.actors().issuer();
+        var repository = started.actors().custodian();
         var issuerDid = issuer.did();
         System.out.printf("Issuer DID: %s%n", issuerDid);
+        System.out.printf("Repository DID: %s%n", repository.did());
 
-        if (issuer.agent().ledger().didVerkey(issuerDid.id()).isEmpty()) throw Fail.ofDidNotOnLedger(issuer.name(), issuerDid);
+        requireOnLedger(issuer);
+        requireOnLedger(repository);
         var schemaId = ensureSchema(issuer.agent(), issuerDid);
         var credDefId = ensureCredDef(issuer.agent(), issuerDid, schemaId);
+        var repositoryCredDefId = ensureCredDef(repository.agent(), repository.did(), schemaId);
 
         var ledgerIds = context.ledgerIds();
         var issuerDidChanged = !ledgerIds.previousIssuerDid().equals(issuerDid.id());
-        ledgerIds.write(context.config().ledgerHost(), issuerDid, schemaId, credDefId);
-        return new Progress.OnLedger(context, started.actors(), new Result(issuerDid, schemaId, credDefId, issuerDidChanged));
+        ledgerIds.write(context.config().ledgerHost(), issuerDid, schemaId, credDefId, repositoryCredDefId);
+        var result = new Result(issuerDid, schemaId, credDefId, repositoryCredDefId, issuerDidChanged);
+        return new Progress.OnLedger(context, started.actors(), result);
+    }
+
+    private static void requireOnLedger(Actor actor) {
+        if (actor.agent().ledger().didVerkey(actor.did().id()).isEmpty()) throw Fail.ofDidNotOnLedger(actor.name(), actor.did());
     }
 
     private static String ensureSchema(AgentAdmin issuer, Did issuerDid) {

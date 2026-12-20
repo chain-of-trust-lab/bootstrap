@@ -19,7 +19,7 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
 final class FakeAcaPy implements AutoCloseable {
     static final List<String> AGENTS =
-            List.of("organization", "maintainer", "approver", "build", "test", "deliver", "deploy", "project");
+            List.of("organization", "maintainer", "gatekeeper", "build", "test", "publish", "deploy", "repository");
     static final String ROLE_TYPE = "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential";
 
     private final HttpServer server;
@@ -125,7 +125,9 @@ final class FakeAcaPy implements AutoCloseable {
                 return obj("sent", obj("schema_id", id));
             }
             case "/credential-definitions/created" -> {
-                return obj("credential_definition_ids", List.copyOf(credDefs.keySet()));
+                return obj("credential_definition_ids", credDefs.keySet().stream()
+                        .filter(id -> id.startsWith(q.getOrDefault("issuer_did", "") + ":"))
+                        .toList());
             }
             case "/credential-definitions" -> {
                 var id = did(agent) + ":3:CL:1:" + body.path("tag").asText();
@@ -142,9 +144,12 @@ final class FakeAcaPy implements AutoCloseable {
                 return createRequest(agent, q.get("their_public_did"));
             }
             case "/credentials" -> {
-                var wanted = readTree(q.get("wql")).path("attr::role::value").asText();
+                var wql = readTree(q.get("wql"));
+                var role = wql.path("attr::role::value").asText();
+                var credDefId = wql.path("cred_def_id").asText();
                 return obj("results", wallet.anoncreds.stream()
-                        .filter(c -> c.path("attrs").path("role").asText().equals(wanted))
+                        .filter(c -> c.path("attrs").path("role").asText().equals(role))
+                        .filter(c -> c.path("cred_def_id").asText().equals(credDefId))
                         .toList());
             }
             case "/credentials/w3c" -> {
@@ -195,22 +200,28 @@ final class FakeAcaPy implements AutoCloseable {
                 "their_did", did(other), "their_public_did", theirPublicDid, "created_at", now()));
         wallets.get(other).connections.add(obj("connection_id", next("connection-"), "state", "active",
                 "their_did", "did:sov:" + did(agent), "created_at", now()));
-        if (other.equals("project")) {
+        if (other.equals("repository")) {
+            var descriptors = List.of(roleDescriptor("organization"), roleDescriptor("repository"));
             wallets.get(agent).presentations.add(obj("pres_ex_id", next("pres-"), "state", "request-received",
                     "connection_id", connectionId, "created_at", now(),
                     "by_format", obj("pres_request", obj("dif", obj("presentation_definition", obj(
-                            "input_descriptors", List.of(obj("id", "role", "schema", List.of(obj("uri", ROLE_TYPE))))))))));
+                            "input_descriptors", descriptors))))));
         }
         return obj();
     }
 
+    private static ObjectNode roleDescriptor(String issuer) {
+        return obj("id", issuer, "schema", List.of(obj("uri", ROLE_TYPE)), "constraints", obj("fields", List.of(
+                obj("path", List.of("$.issuer"), "filter", obj("type", "string", "const", "did:sov:" + did(issuer))))));
+    }
+
     private JsonNode sendOffer(String issuer, JsonNode offer) {
         var connectionId = offer.path("connection_id").asText();
-        var theirDid = wallets.get(issuer).connections.stream()
+        var connection = wallets.get(issuer).connections.stream()
                 .filter(c -> c.path("connection_id").asText().equals(connectionId))
                 .findFirst()
-                .orElseThrow()
-                .path("their_public_did").asText();
+                .orElseThrow();
+        var theirDid = connection.path("their_public_did").asText(connection.path("their_did").asText());
         var holder = AGENTS.stream()
                 .filter(a -> ("did:sov:" + did(a)).equals(theirDid))
                 .findFirst()
@@ -222,7 +233,8 @@ final class FakeAcaPy implements AutoCloseable {
             var attrs = Json.MAPPER.createObjectNode();
             offer.path("credential_preview").path("attributes")
                     .forEach(a -> attrs.put(a.path("name").asText(), a.path("value").asText()));
-            wallets.get(holder).anoncreds.add(obj("referent", next("referent-"), "attrs", attrs));
+            var credDefId = offer.path("filter").path("indy").path("cred_def_id").asText();
+            wallets.get(holder).anoncreds.add(obj("referent", next("referent-"), "cred_def_id", credDefId, "attrs", attrs));
         } else {
             format = "ld_proof";
             var vc = offer.path("filter").path("ld_proof").path("credential").deepCopy();
@@ -246,12 +258,15 @@ final class FakeAcaPy implements AutoCloseable {
                 .orElseThrow();
         request.put("state", "presentation-sent");
         if (!body.path("dif").path("issuer_id").asText().equals("did:sov:" + did(agent))) return null;
-        var recordId = body.path("dif").path("record_ids").path("role").path(0).asText();
-        var record = wallet.w3c.stream()
-                .filter(r -> r.path("record_id").asText().equals(recordId))
-                .findFirst()
-                .orElseThrow();
-        wallets.get("project").w3c.add(record.deepCopy());
+        var recordIds = body.path("dif").path("record_ids");
+        for (var descriptor : List.of("organization", "repository")) {
+            var recordId = recordIds.path(descriptor).path(0).asText();
+            var record = wallet.w3c.stream()
+                    .filter(r -> r.path("record_id").asText().equals(recordId))
+                    .findFirst()
+                    .orElseThrow();
+            wallets.get("repository").w3c.add(record.deepCopy());
+        }
         return obj();
     }
 

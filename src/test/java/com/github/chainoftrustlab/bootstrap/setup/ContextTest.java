@@ -33,7 +33,7 @@ class ContextTest {
     @Test
     void test1() {
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> acapy.context(outputDir, "build", "project"));
+        var actual = catchThrowableOfType(Fail.class, () -> acapy.context(outputDir, "build", "repository"));
 
         // then
         then(actual).hasMessage(Fail.ofUnknownAgent("organization").getMessage());
@@ -44,11 +44,11 @@ class ContextTest {
     @Test
     void test2() {
         // when
-        var target = acapy.context(outputDir, "project", "organization", "build");
+        var target = acapy.context(outputDir, "repository", "organization", "build");
 
         // then
-        then(target.agents()).containsOnlyKeys("build", "organization", "project");
+        then(target.agents()).containsOnlyKeys("build", "organization", "repository");
         then(target.agents().firstKey()).isEqualTo("build");
-        then(target.agents().get("project").name()).isEqualTo("project");
+        then(target.agents().get("repository").name()).isEqualTo("repository");
     }
 }

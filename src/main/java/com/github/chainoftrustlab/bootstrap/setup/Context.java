@@ -5,7 +5,7 @@ import com.github.chainoftrustlab.bootstrap.api.ledger.LedgerAdmin;
 import com.github.chainoftrustlab.bootstrap.config.Config;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.output.LedgerIdsFile;
-import com.github.chainoftrustlab.bootstrap.output.ProjectConnectionsFile;
+import com.github.chainoftrustlab.bootstrap.output.RepositoryConnectionsFile;
 import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.support.Wait;
@@ -19,7 +19,8 @@ public record Context(
         SortedMap<String, AgentAdmin> agents,
         LedgerIdsFile ledgerIds,
         RoleCredentialsFile roleCredentials,
-        ProjectConnectionsFile projectConnections,
+        RepositoryConnectionsFile repositoryConnections,
+        RoleCredentialsFile repositoryRoleCredentials,
         Wait.Time time
 ) {
     public static Context of(Config config, Wait.Time time) {
@@ -34,8 +35,9 @@ public record Context(
                 new LedgerAdmin(config.ledgerHost()),
                 Collections.unmodifiableSortedMap(agents),
                 LedgerIdsFile.in(outputDir),
-                RoleCredentialsFile.in(outputDir),
-                ProjectConnectionsFile.in(outputDir),
+                RoleCredentialsFile.ofOrganizationIn(outputDir),
+                RepositoryConnectionsFile.in(outputDir),
+                RoleCredentialsFile.ofRepositoryIn(outputDir),
                 time
         );
     }

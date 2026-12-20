@@ -29,7 +29,7 @@ class LedgerIdsFileTest {
         var target = LedgerIdsFile.in(outputDir);
 
         // when
-        target.write("ledger.example:9000", new Did("DidO"), "DidO:2:RoleCredential:1.0", "DidO:3:CL:1:role");
+        target.write("ledger.example:9000", new Did("DidO"), "DidO:2:RoleCredential:1.0", "DidO:3:CL:1:role", "DidR:3:CL:1:role");
 
         // then
         var actual = Files.readString(outputDir.resolve("ledger-ids.json"));
@@ -68,7 +68,7 @@ class LedgerIdsFileTest {
         var target = LedgerIdsFile.in(missing);
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.write("l", new Did("DidO"), "S1", "D1"));
+        var actual = catchThrowableOfType(Fail.class, () -> target.write("l", new Did("DidO"), "S1", "D1", "D2"));
 
         // then
         then(actual).hasMessageStartingWith(Fail.ofWriteFailed(missing.resolve("ledger-ids.json"), "").getMessage());

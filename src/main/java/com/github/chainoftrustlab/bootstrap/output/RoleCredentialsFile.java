@@ -13,8 +13,12 @@ import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 public record RoleCredentialsFile(JsonFile file) {
     public record Holder(String agent, Did did, String connectionId, RoleCredential credential) {}
 
-    public static RoleCredentialsFile in(Path directory) {
+    public static RoleCredentialsFile ofOrganizationIn(Path directory) {
         return new RoleCredentialsFile(new JsonFile(directory.resolve("role-credentials.json")));
+    }
+
+    public static RoleCredentialsFile ofRepositoryIn(Path directory) {
+        return new RoleCredentialsFile(new JsonFile(directory.resolve("repository-role-credentials.json")));
     }
 
     public void write(Did issuerDid, String credDefId, List<Holder> holders) {

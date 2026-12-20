@@ -34,10 +34,10 @@ class DidExchangeTest {
         acapy.on("build", "POST", "/didexchange/create-request", Reply.ok("{}"));
 
         // when
-        target.createRequest("did:sov:DidProject", "project agent");
+        target.createRequest("did:sov:DidRepository", "repository agent");
 
         // then
-        var expected = Map.of("their_public_did", "did:sov:DidProject", "use_public_did", "true", "alias", "project agent");
+        var expected = Map.of("their_public_did", "did:sov:DidRepository", "use_public_did", "true", "alias", "repository agent");
         then(acapy.call("build", "POST", "/didexchange/create-request").query()).isEqualTo(expected);
     }
 }

@@ -1,8 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.domain;
 
 public enum ActorType {
-    PERSON("Person"),
-    STAGE("Stage"),
+    HUMAN("Human"),
     SERVICE("Service");
 
     private final String term;

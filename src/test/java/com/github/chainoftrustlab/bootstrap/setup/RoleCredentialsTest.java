@@ -12,6 +12,7 @@ import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.REPOSITORY;
 import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
@@ -63,27 +65,28 @@ class RoleCredentialsTest {
         jsonLd.add(Data.text("%s/json-ld.json".formatted(ROOT)));
 
         // when
-        var actual = target.ensure(issuer, CRED_DEF, holder, "c1", new VirtualTime());
+        var actual = target.ensure(issuer, CRED_DEF, holder, "c1", Optional.empty(), new VirtualTime());
 
         // then
         then(actual.credentialId()).isEqualTo("r-build");
         then(actual.recordId()).isEqualTo("w-build");
-        then(actual.actorType()).isEqualTo("Stage");
+        then(actual.actorType()).isEqualTo("Service");
         then(acapy.calls("organization", "POST", SEND_OFFER)).isEmpty();
         then(acapy.call("build", "GET", "/credentials").query().get("wql"))
                 .isEqualTo("{\"cred_def_id\":\"%s\",\"attr::role::value\":\"Builder\"}".formatted(CRED_DEF));
     }
 
     @DisplayName("T2. GIVEN the holder has neither credential, WHEN ensure, THEN offers both over the connection and returns them")
-    @Test
-    void test2() {
+    @ParameterizedTest(name = "{displayName}. {index}. {0}")
+    @MethodSource
+    void test2(String name, Optional<String> scope, String expectedScope, String expectedSubject) {
         // given
         var offers = new ArrayList<JsonNode>();
         acapy.on("organization", "POST", SEND_OFFER, call -> {
             var offer = Data.parse(call.body(), JsonNode.class);
             offers.add(offer);
             var indy = offer.path("filter").has("indy");
-            (indy ? anoncreds : jsonLd).add(Data.text("%s/%s.json".formatted(ROOT, indy ? "anoncreds" : "json-ld")));
+            (indy ? anoncreds : jsonLd).add(issued(indy, scope));
             return Reply.ok("{\"thread_id\": \"t%d\"}".formatted(offers.size()));
         });
         acapy.on("organization", "GET", RECORDS, call -> exchangeRecords(call.query().get("thread_id")));
@@ -94,7 +97,7 @@ class RoleCredentialsTest {
         )).toString()));
 
         // when
-        var actual = target.ensure(issuer, CRED_DEF, holder, "c1", new VirtualTime());
+        var actual = target.ensure(issuer, CRED_DEF, holder, "c1", scope, new VirtualTime());
 
         // then
         then(actual.credentialId()).isEqualTo("r-build");
@@ -107,15 +110,23 @@ class RoleCredentialsTest {
         then(attributes(anoncredsOffer)).containsExactly(
                 "role=Builder",
                 "holder_did=did:sov:DidBuild",
-                "scope=project:github.com/chain-of-trust-lab/rest-api",
+                "scope=%s".formatted(expectedScope),
                 "issued_at=%s".formatted(attribute(anoncredsOffer, "issued_at"))
         );
 
         var credential = offers.get(1).path("filter").path("ld_proof").path("credential");
         then(credential.path("issuer").asText()).isEqualTo("did:sov:DidO");
-        then(credential.path("credentialSubject").toString()).isEqualTo("""
-                {"id":"did:sov:DidBuild","type":"Stage","role":"Builder","scope":"https://github.com/chain-of-trust-lab/rest-api"}""");
+        then(credential.path("credentialSubject").toString()).isEqualTo(expectedSubject);
         then(offers.get(1).path("filter").path("ld_proof").path("options").path("proofType").asText()).isEqualTo("Ed25519Signature2018");
+    }
+
+    private static Stream<Arguments> test2() {
+        return Stream.of(
+                Arguments.of("the organization's, which names no repository", Optional.empty(), "",
+                        "{\"id\":\"did:sov:DidBuild\",\"type\":\"Service\",\"role\":\"Builder\"}"),
+                Arguments.of("the repository's, which names it", Optional.of(REPOSITORY), REPOSITORY, """
+                        {"id":"did:sov:DidBuild","type":"Service","role":"Builder","scope":"https://github.com/chain-of-trust-lab/rest-api"}""")
+        );
     }
 
     @DisplayName("T3. GIVEN a held credential that says something else, WHEN ensure, THEN fails naming the field")
@@ -131,7 +142,7 @@ class RoleCredentialsTest {
         jsonLd.add(jsonLdJson.toString());
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.ensure(issuer, CRED_DEF, holder, "c1", new VirtualTime()));
+        var actual = catchThrowableOfType(Fail.class, () -> target.ensure(issuer, CRED_DEF, holder, "c1", Optional.empty(), new VirtualTime()));
 
         // then
         then(actual).hasMessage(expected.getMessage());
@@ -143,18 +154,21 @@ class RoleCredentialsTest {
         var jsonLd = "build holds a JSON-LD Builder credential";
         return Stream.of(
                 Arguments.of("AnonCreds scope",
-                        (Consumer<ObjectNode>) json -> ((ObjectNode) json.path("attrs")).put("scope", "project:other"),
+                        (Consumer<ObjectNode>) json -> ((ObjectNode) json.path("attrs")).put("scope", REPOSITORY),
                         keep,
-                        Fail.ofUnexpectedValues(anoncreds, List.of(
-                                "scope is project:other, expected project:github.com/chain-of-trust-lab/rest-api"))),
+                        Fail.ofUnexpectedValues(anoncreds, List.of("scope is %s, expected \"\"".formatted(REPOSITORY)))),
+                Arguments.of("JSON-LD scope",
+                        keep,
+                        (Consumer<ObjectNode>) json -> subject(json).put("scope", REPOSITORY),
+                        Fail.ofUnexpectedValues(jsonLd, List.of("credentialSubject.scope is %s, expected \"\"".formatted(REPOSITORY)))),
                 Arguments.of("AnonCreds holder_did",
                         (Consumer<ObjectNode>) json -> ((ObjectNode) json.path("attrs")).put("holder_did", "did:sov:DidX"),
                         keep,
                         Fail.ofUnexpectedValues(anoncreds, List.of("holder_did is did:sov:DidX, expected did:sov:DidBuild"))),
                 Arguments.of("JSON-LD actor type",
                         keep,
-                        (Consumer<ObjectNode>) json -> subject(json).put("type", "Person"),
-                        Fail.ofUnexpectedValues(jsonLd, List.of("credentialSubject.type is [Person], expected [Stage]"))),
+                        (Consumer<ObjectNode>) json -> subject(json).put("type", "Human"),
+                        Fail.ofUnexpectedValues(jsonLd, List.of("credentialSubject.type is [Human], expected [Service]"))),
                 Arguments.of("JSON-LD signed by another DID",
                         keep,
                         (Consumer<ObjectNode>) json -> ((ObjectNode) json.path("cred_value").path("proof"))
@@ -173,7 +187,7 @@ class RoleCredentialsTest {
         acapy.on("build", "GET", "/status/config", Reply.ok("{\"config\": {}}"));
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.ensure(issuer, CRED_DEF, holder, "c1", new VirtualTime()));
+        var actual = catchThrowableOfType(Fail.class, () -> target.ensure(issuer, CRED_DEF, holder, "c1", Optional.empty(), new VirtualTime()));
 
         // then
         then(actual).hasMessage(Fail.ofNoCredentialAfterExchange("build", "indy", "Builder").getMessage());
@@ -207,6 +221,18 @@ class RoleCredentialsTest {
                 Arguments.of("a newest one of another type",
                         (Consumer<ObjectNode>) json -> ((ObjectNode) json.path("cred_value")).putArray("type").add("VerifiableCredential"))
         );
+    }
+
+    private static String issued(boolean indy, Optional<String> scope) {
+        if (indy) {
+            var credential = Data.read("%s/anoncreds.json".formatted(ROOT), ObjectNode.class);
+            ((ObjectNode) credential.path("attrs")).put("scope", scope.orElse(""));
+            return credential.toString();
+        }
+
+        var credential = Data.read("%s/json-ld.json".formatted(ROOT), ObjectNode.class);
+        scope.ifPresent(repository -> subject(credential).put("scope", repository));
+        return credential.toString();
     }
 
     private static ObjectNode subject(ObjectNode jsonLd) {

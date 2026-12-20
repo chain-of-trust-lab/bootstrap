@@ -25,39 +25,51 @@ in a process list, and it never prints them. It needs Java 25 or later.
 
 ## Setup
 
-`Main` runs the setup as a pipeline of five parts. Each part takes what the part before it returns. The parts reuse
+`Main` runs the setup as a pipeline of six parts. Each part takes what the part before it returns. The parts reuse
 existing connections and credentials, and they resume an interrupted exchange. The calls listed for each part are the
 [admin API methods](#admin-api).
 
+The setup builds the Chain of Authority: every actor holds two role credentials for the same role, as
+[who issues what](https://chain-of-trust-lab.github.io/contexts/role/v1.html#issuers) describes. The organization's names no repository. The repository's
+names the repository as its scope. The repository agent holds its own Release Custodian credential from the
+organization, which names the repository.
+
 1. **Startup** waits until the ledger and every agent answer, then resolves each agent's role and public DID once.
    It calls `LedgerAdmin.status()` and every agent's `server().status()` and `wallet().didPublic()`.
-2. **LedgerSetup** registers the RoleCredential schema and credential definition through the organization agent, or
-   reuses the ones on the current ledger. It writes `ledger-ids.json`.
-   It calls the organization's `ledger().didVerkey`, `schemas().created / get / post` and
-   `credentialDefinitions().created / get / post`.
-3. **RoleIssuance** connects the organization to every agent and issues each agent its role credential, as AnonCreds
-   and as W3C JSON-LD. When an agent does not accept and store credentials by itself, the bootstrap acts as that agent's
-   controller. It writes `role-credentials.json`.
+2. **LedgerSetup** registers the RoleCredential schema and the organization's credential definition through the
+   organization agent, and the repository's credential definition on the same schema through the repository agent. It
+   reuses the ones on the current ledger and writes `ledger-ids.json`.
+   It calls the organization's and the repository's `ledger().didVerkey` and `credentialDefinitions().created / get /
+   post`, and the organization's `schemas().created / get / post`.
+3. **RoleIssuance** connects the organization to the repository agent and to every actor. It issues the repository its
+   Release Custodian credential, then each actor its role credential without scope, as AnonCreds and as W3C JSON-LD.
+   When an agent does not accept and store credentials by itself, the bootstrap acts as that agent's controller. It
+   writes `role-credentials.json`.
    It calls the organization's `connections().get / delete`, `didExchange().createRequest` and
    `issueCredential().records / sendOffer`. It calls the holder's `connections().get`, `credentials().get / w3c`,
    `server().statusConfig` and `issueCredential().records / sendRequest / store`.
-4. **ProjectConnections** connects every issuing agent to the project agent. It writes `project-connections.json`.
-   It calls the issuing agent's `connections().get / delete` and `didExchange().createRequest`, and the project agent's
+4. **RepositoryConnections** connects every actor to the repository agent. It writes `repository-connections.json`.
+   It calls the actor's `connections().get / delete` and `didExchange().createRequest`, and the repository agent's
    `connections().get`.
-5. **RoleRegistration** answers repository-controller's role request for every issuing agent, with present-proof v2,
-   until the project agent holds the role.
-   It calls the project agent's `credentials().w3c`, and the issuing agent's `credentials().w3c` and
+5. **RepositoryIssuance** issues each actor its second role credential from the repository agent, with the
+   repository's credential definition and the repository as its scope. It writes `repository-role-credentials.json`.
+   It calls the same methods as RoleIssuance, with the repository agent as the issuer.
+6. **RoleRegistration** answers repository-controller's role request for every actor, with present-proof v2. Each of
+   the request's two descriptors names an issuer, and gets the actor's credential from that issuer. It waits until the
+   repository agent holds both.
+   It calls the repository agent's `credentials().w3c`, and the actor's `credentials().w3c` and
    `presentProof().records / sendPresentation`.
 
-| Agent | AnonCreds role | JSON-LD type |
-|---|---|---|
-| maintainer | Authorized Maintainer | Person |
-| approver | Release Approver | Person |
-| build | Builder | Stage |
-| test | Tester | Stage |
-| deliver | Publisher | Stage |
-| deploy | Deploy Gate | Service |
-| project | Release Custodian | Service |
+| Agent | AnonCreds role | JSON-LD type | Role credentials |
+|---|---|---|---|
+| organization | Organization Issuer | | issues them |
+| maintainer | Authorized Maintainer | Human | organization, repository |
+| gatekeeper | Gatekeeper | Human | organization, repository |
+| build | Builder | Service | organization, repository |
+| test | Tester | Service | organization, repository |
+| publish | Publisher | Service | organization, repository |
+| deploy | Deployer | Service | organization, repository |
+| repository | Release Custodian | Service | organization, with scope; issues the second ones |
 
 ## Code
 
