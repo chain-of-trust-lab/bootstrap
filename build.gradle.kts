@@ -18,10 +18,20 @@ dependencyLocking {
 
 repositories {
     mavenCentral()
-    maven("https://maven.pkg.github.com/chain-of-trust-lab/acapy-client") {
-        credentials {
-            username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
-            password = providers.gradleProperty("gpr.token").orNull ?: System.getenv("GITHUB_TOKEN")
+    // our packages come only from GitHub Packages: Maven Central is never asked for them
+    exclusiveContent {
+        forRepositories(
+            *listOf("acapy-client").map { name ->
+                maven("https://maven.pkg.github.com/chain-of-trust-lab/$name") {
+                    credentials {
+                        username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
+                        password = providers.gradleProperty("gpr.token").orNull ?: System.getenv("GITHUB_TOKEN")
+                    }
+                }
+            }.toTypedArray()
+        )
+        filter {
+            includeGroup("com.github.chain-of-trust-lab")
         }
     }
 }
