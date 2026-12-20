@@ -1,13 +1,14 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.acapy.testing.Data;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.acapy.testing.VirtualTime;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.Data;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
-import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -73,9 +74,9 @@ class RolePresentationTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        var context = acapy.context(time, outputDir, "organization", "build", "repository");
-        var holder = acapy.actor(Role.BUILDER, "DidBuild");
-        var repository = acapy.actor(Role.RELEASE_CUSTODIAN, "DidRepository");
+        var context = Agents.context(acapy, time, outputDir, "organization", "build", "repository");
+        var holder = Agents.actor(acapy, Role.BUILDER, "DidBuild");
+        var repository = Agents.actor(acapy, Role.RELEASE_CUSTODIAN, "DidRepository");
         target = new RolePresentation(context, holder, repository, new Did("DidO"), "c1");
         acapy.on("repository", "POST", "/credentials/w3c", _ -> Reply.ok("{\"results\": [%s]}".formatted(String.join(",", repositoryHolds))));
         acapy.on("build", "GET", RECORDS, call -> Reply.ok("{\"results\": [%s]}".formatted(String.join(",", buildRecords.stream()

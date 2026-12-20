@@ -1,15 +1,15 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.PresExRecord;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.Recorded;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.dto.PresExRecord;
+import com.github.chainoftrustlab.acapy.dto.Recorded;
+import com.github.chainoftrustlab.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.List;
 import java.util.Optional;
 
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
 
 record RolePresentation(Context context, Actor holder, Actor repository, Did issuerDid, String connectionId) {
     boolean registered() {
@@ -36,13 +36,13 @@ record RolePresentation(Context context, Actor holder, Actor repository, Did iss
     private void present(W3cRecord fromOrganization, W3cRecord fromRepository) {
         var roleRequests = requests("request-received")
                 .stream()
-                .filter(r -> !r.roleDescriptors().isEmpty());
+                .filter(r -> !RoleDescriptor.of(r).isEmpty());
         Recorded.newest(roleRequests).ifPresent(request -> sendPresentation(request, fromOrganization, fromRepository));
     }
 
     private void sendPresentation(PresExRecord request, W3cRecord fromOrganization, W3cRecord fromRepository) {
         var recordIds = obj();
-        for (var descriptor : request.roleDescriptors()) {
+        for (var descriptor : RoleDescriptor.of(request)) {
             var credential = credentialFor(descriptor, fromOrganization, fromRepository);
             credential.ifPresent(c -> recordIds.putArray(descriptor.id()).add(c.recordId()));
         }
@@ -57,7 +57,7 @@ record RolePresentation(Context context, Actor holder, Actor repository, Did iss
         System.out.println("  roles presented");
     }
 
-    private Optional<W3cRecord> credentialFor(PresExRecord.RoleDescriptor descriptor, W3cRecord fromOrganization, W3cRecord fromRepository) {
+    private Optional<W3cRecord> credentialFor(RoleDescriptor descriptor, W3cRecord fromOrganization, W3cRecord fromRepository) {
         if (issuerDid.matches(descriptor.issuer())) return Optional.of(fromOrganization);
         if (repository.did().matches(descriptor.issuer())) return Optional.of(fromRepository);
 

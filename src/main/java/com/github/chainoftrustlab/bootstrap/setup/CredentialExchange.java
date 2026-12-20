@@ -1,15 +1,15 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.CredExRecord;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.Recorded;
+import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.dto.CredExRecord;
+import com.github.chainoftrustlab.acapy.dto.Recorded;
+import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.Optional;
 import java.util.Set;
 
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
 
 record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectionId, String format, Wait.Time time) {
     private static final Set<String> UNFINISHED = Set.of("offer-sent", "request-received", "credential-issued");
@@ -31,7 +31,7 @@ record CredentialExchange(AgentAdmin issuer, AgentAdmin holder, String connectio
             threadId = inFlight.get();
             System.out.printf("  resuming %s exchange %s%n", format, threadId);
         } else {
-            threadId = issuer.issueCredential().sendOffer(offer);
+            threadId = issuer.issueCredential().sendOffer(offer).threadId();
             System.out.printf("  %s offer sent%n", format);
         }
 

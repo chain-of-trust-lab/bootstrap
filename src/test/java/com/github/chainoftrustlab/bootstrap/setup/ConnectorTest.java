@@ -1,10 +1,11 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.acapy.testing.VirtualTime;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
-import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +33,8 @@ class ConnectorTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        from = acapy.actor(Role.ORGANIZATION_ISSUER, FROM_DID.id());
-        to = acapy.actor(Role.BUILDER, TO_DID.id());
+        from = Agents.actor(acapy, Role.ORGANIZATION_ISSUER, FROM_DID.id());
+        to = Agents.actor(acapy, Role.BUILDER, TO_DID.id());
         acapy.on("organization", "GET", "/connections", _ -> connections(fromConnections));
         acapy.on("build", "GET", "/connections", _ -> connections(toConnections));
         acapy.on("organization", "POST", "/didexchange/create-request", _ -> {
@@ -100,7 +101,7 @@ class ConnectorTest {
     @Test
     void test4() {
         // given
-        acapy.on("build", "GET", "/connections", new Reply(503, "{}"));
+        acapy.on("build", "GET", "/connections", Reply.status(503, "{}"));
 
         // when
         var actual = Connector.sees(to.agent(), FROM_DID);

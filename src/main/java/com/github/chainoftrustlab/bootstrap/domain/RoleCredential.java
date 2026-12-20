@@ -1,9 +1,9 @@
 package com.github.chainoftrustlab.bootstrap.domain;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.acapy.dto.AnonCredsCredential;
+import com.github.chainoftrustlab.acapy.dto.W3cRecord;
 
-import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
+import static com.github.chainoftrustlab.acapy.support.Json.texts;
 
 /// A role credential in both formats, as its holder's wallet keeps them. The JSON-LD credential stays JSON in the record:
 /// the accessors read the single values the shape check has already confirmed.

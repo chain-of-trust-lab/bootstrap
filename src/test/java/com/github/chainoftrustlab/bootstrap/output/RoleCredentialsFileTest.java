@@ -1,11 +1,11 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.dto.AnonCredsCredential;
+import com.github.chainoftrustlab.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.acapy.testing.Data;
 import com.github.chainoftrustlab.bootstrap.domain.RoleCredential;
 import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile.Holder;
-import com.github.chainoftrustlab.bootstrap.testing.Data;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -1,14 +1,14 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
 import com.github.chainoftrustlab.bootstrap.domain.RoleCredential;
 import java.nio.file.Path;
 import java.util.List;
 
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_CONTEXT;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_SCHEMA;
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 
 public record RoleCredentialsFile(JsonFile file) {
     public record Holder(String agent, Did did, String connectionId, RoleCredential credential) {}

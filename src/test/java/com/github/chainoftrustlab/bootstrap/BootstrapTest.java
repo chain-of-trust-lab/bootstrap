@@ -1,10 +1,10 @@
 package com.github.chainoftrustlab.bootstrap;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.github.chainoftrustlab.acapy.support.Json;
+import com.github.chainoftrustlab.acapy.testing.VirtualTime;
 import com.github.chainoftrustlab.bootstrap.config.Config;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Json;
-import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;

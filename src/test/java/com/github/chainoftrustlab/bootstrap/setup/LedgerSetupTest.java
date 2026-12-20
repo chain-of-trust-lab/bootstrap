@@ -1,19 +1,26 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.AcaPyFail;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import static org.assertj.core.api.BDDAssertions.catchThrowable;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
@@ -33,11 +40,11 @@ class LedgerSetupTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        var actors = acapy.actors(
-                acapy.actor(Role.ORGANIZATION_ISSUER, "DidO"),
-                acapy.actor(Role.RELEASE_CUSTODIAN, "DidR")
+        var actors = Agents.actors(
+                Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO"),
+                Agents.actor(acapy, Role.RELEASE_CUSTODIAN, "DidR")
         );
-        started = new Progress.Started(acapy.context(outputDir, "organization", "repository"), actors);
+        started = new Progress.Started(Agents.context(acapy, outputDir, "organization", "repository"), actors);
         acapy.on("organization", "GET", "/ledger/did-verkey", Reply.ok("{\"verkey\": \"V1\"}"));
         acapy.on("repository", "GET", "/ledger/did-verkey", Reply.ok("{\"verkey\": \"V2\"}"));
         credDefOnLedger("repository", REPOSITORY_CRED_DEF);
@@ -52,7 +59,7 @@ class LedgerSetupTest {
     @Test
     void test1() {
         // given
-        acapy.on("organization", "GET", "/ledger/did-verkey", new Reply(404, "{}"));
+        acapy.on("organization", "GET", "/ledger/did-verkey", Reply.status(404, "{}"));
 
         // when
         var actual = catchThrowableOfType(Fail.class, () -> target.run(started));
@@ -104,7 +111,7 @@ class LedgerSetupTest {
     void test4() {
         // given
         acapy.on("organization", "GET", "/schemas/created", Reply.ok("{\"schema_ids\": [\"Old:2:RoleCredential:1.0\"]}"));
-        acapy.on("organization", "GET", "/schemas/Old:2:RoleCredential:1.0", new Reply(404, "{}"));
+        acapy.on("organization", "GET", "/schemas/Old:2:RoleCredential:1.0", Reply.status(404, "{}"));
         acapy.on("organization", "POST", "/schemas", Reply.ok("{\"schema_id\": \"%s\"}".formatted(SCHEMA)));
         acapy.on("organization", "GET", "/credential-definitions/created", Reply.ok("{\"credential_definition_ids\": [\"Old:3:CL:1:role\"]}"));
         acapy.on("organization", "GET", "/credential-definitions/Old:3:CL:1:role", Reply.ok("{\"credential_definition\": null}"));
@@ -140,7 +147,7 @@ class LedgerSetupTest {
     void test6() {
         // given
         onLedger(SCHEMA, CRED_DEF);
-        acapy.on("repository", "GET", "/ledger/did-verkey", new Reply(404, "{}"));
+        acapy.on("repository", "GET", "/ledger/did-verkey", Reply.status(404, "{}"));
 
         // when
         var actual = catchThrowableOfType(Fail.class, () -> target.run(started));
@@ -165,6 +172,33 @@ class LedgerSetupTest {
         then(actual.ledger().repositoryCredDefId()).isEqualTo(REPOSITORY_CRED_DEF);
         then(acapy.call("repository", "POST", "/credential-definitions").body()).contains("\"schema_id\":\"%s\"".formatted(SCHEMA));
         then(acapy.calls("organization", "POST", "/credential-definitions")).isEmpty();
+    }
+
+    @DisplayName("T8. WHEN creating the credential definition fails")
+    @ParameterizedTest(name = "{displayName}. {index}. {0}")
+    @MethodSource
+    void test8(String name, String answer, RuntimeException expected) {
+        // given
+        onLedger(SCHEMA, CRED_DEF);
+        acapy.on("repository", "GET", "/credential-definitions/created", Reply.ok("{\"credential_definition_ids\": []}"));
+        acapy.on("repository", "POST", "/credential-definitions", Reply.status(400, answer));
+
+        // when
+        var actual = catchThrowable(() -> target.run(started));
+
+        // then
+        then(actual).isExactlyInstanceOf(expected.getClass()).hasMessage(expected.getMessage());
+    }
+
+    private static Stream<Arguments> test8() {
+        return Stream.of(
+                Arguments.of("from a previous ledger, with the rebuild", "{\"detail\": \"in wallet but not on ledger\"}",
+                        Fail.ofCredDefFromPreviousLedger("repository")),
+                Arguments.of("key not in the wallet, with the rebuild", "{\"detail\": \"on ledger but not in wallet\"}",
+                        Fail.ofCredDefKeyNotInWallet("repository")),
+                Arguments.of("any other failure, as the library says", "{\"detail\": \"boom\"}",
+                        AcaPyFail.ofCredDefFailed(400, "{\"detail\": \"boom\"}"))
+        );
     }
 
     private void credDefOnLedger(String agent, String credDefId) {

@@ -1,7 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import java.util.Collections;

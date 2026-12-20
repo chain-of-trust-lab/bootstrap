@@ -2,12 +2,13 @@ package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.Data;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.Data;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,19 +41,19 @@ class RepositoryIssuanceTest {
     void setup() {
         acapy = new StubAcaPy();
         var actors = new ArrayList<Actor>();
-        actors.add(acapy.actor(Role.RELEASE_CUSTODIAN, "DidRepository"));
+        actors.add(Agents.actor(acapy, Role.RELEASE_CUSTODIAN, "DidRepository"));
         var actorSideConnectionIds = new LinkedHashMap<Role, String>();
         var repositorySideConnectionIds = new LinkedHashMap<Role, String>();
         for (var role : Role.ACTORS) {
-            var actor = acapy.actor(role, "Did%s".formatted(role.agent()));
+            var actor = Agents.actor(acapy, role, "Did%s".formatted(role.agent()));
             actors.add(actor);
             actorSideConnectionIds.put(role, "c-%s".formatted(role.agent()));
             repositorySideConnectionIds.put(role, "r-%s".formatted(role.agent()));
             holds(actor, REPOSITORY);
         }
         connected = new Progress.Connected(
-                acapy.context(outputDir, "organization"),
-                acapy.actors(actors.toArray(Actor[]::new)),
+                Agents.context(acapy, outputDir, "organization"),
+                Agents.actors(actors.toArray(Actor[]::new)),
                 new LedgerSetup.Result(new Did("DidO"), "S1", "DidO:3:CL:1:role", REPOSITORY_CRED_DEF, false),
                 actorSideConnectionIds,
                 repositorySideConnectionIds

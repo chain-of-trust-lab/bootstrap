@@ -2,7 +2,7 @@ package com.github.chainoftrustlab.bootstrap;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.support.Json;
+import com.github.chainoftrustlab.acapy.support.Json;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
 
 final class FakeAcaPy implements AutoCloseable {
     static final List<String> AGENTS =

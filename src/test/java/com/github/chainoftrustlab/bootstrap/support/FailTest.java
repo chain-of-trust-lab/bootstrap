@@ -25,10 +25,6 @@ class FailTest {
 
     private static Stream<Arguments> test1() {
         return Stream.of(
-                Arguments.of("call failed", Fail.ofCallFailed("build", "GET /connections", 500, "boom"),
-                        "build: GET /connections failed (500): boom"),
-                Arguments.of("timeout", Fail.ofTimeout(180, "connection from organization to build"),
-                        "timed out after 180s waiting for connection from organization to build"),
                 Arguments.of("unexpected values", Fail.ofUnexpectedValues("build holds a credential", List.of("a is 1", "b is missing")),
                         "build holds a credential with unexpected values: a is 1; b is missing"),
                 Arguments.of("DID not on the ledger, with the hint", Fail.ofDidNotOnLedger("organization", "DidO"),

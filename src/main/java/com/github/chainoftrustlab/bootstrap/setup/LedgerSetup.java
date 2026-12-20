@@ -1,8 +1,10 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.AcaPyFail;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.admin.CredentialDefinitions;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import java.util.List;
 import java.util.Optional;
@@ -76,9 +78,22 @@ public enum LedgerSetup {
         }
 
         System.out.println("Creating credential definition (can take a minute)...");
-        var id = credentialDefinitions.post(schemaId, CRED_DEF_TAG, false);
+        var id = post(credentialDefinitions, issuer.name(), schemaId);
         System.out.printf("Credential definition created: %s%n", id);
         return id;
+    }
+
+    /// replaces the failures that a rebuild fixes with the rebuild to run
+    private static String post(CredentialDefinitions credentialDefinitions, String agent, String schemaId) {
+        try {
+            return credentialDefinitions.post(schemaId, CRED_DEF_TAG, false);
+        } catch (AcaPyFail e) {
+            throw switch (e.kind()) {
+                case CRED_DEF_FROM_PREVIOUS_LEDGER -> Fail.ofCredDefFromPreviousLedger(agent);
+                case CRED_DEF_KEY_NOT_IN_WALLET -> Fail.ofCredDefKeyNotInWallet(agent);
+                default -> e;
+            };
+        }
     }
 
     /// the first id on the current ledger: wallet records survive a ledger rebuild

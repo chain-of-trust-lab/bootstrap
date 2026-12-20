@@ -1,6 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.api.ledger.LedgerAdmin;
 import com.github.chainoftrustlab.bootstrap.config.Config;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
@@ -8,7 +9,6 @@ import com.github.chainoftrustlab.bootstrap.output.LedgerIdsFile;
 import com.github.chainoftrustlab.bootstrap.output.RepositoryConnectionsFile;
 import com.github.chainoftrustlab.bootstrap.output.RoleCredentialsFile;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.Collections;
 import java.util.SortedMap;
 import java.util.TreeMap;

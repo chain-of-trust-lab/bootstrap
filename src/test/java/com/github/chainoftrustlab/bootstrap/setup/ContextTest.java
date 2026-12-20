@@ -1,7 +1,8 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,7 @@ class ContextTest {
     @Test
     void test1() {
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> acapy.context(outputDir, "build", "repository"));
+        var actual = catchThrowableOfType(Fail.class, () -> Agents.context(acapy, outputDir, "build", "repository"));
 
         // then
         then(actual).hasMessage(Fail.ofUnknownAgent("organization").getMessage());
@@ -44,7 +45,7 @@ class ContextTest {
     @Test
     void test2() {
         // when
-        var target = acapy.context(outputDir, "repository", "organization", "build");
+        var target = Agents.context(acapy, outputDir, "repository", "organization", "build");
 
         // then
         then(target.agents()).containsOnlyKeys("build", "organization", "repository");

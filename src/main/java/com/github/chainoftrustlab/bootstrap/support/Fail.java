@@ -14,11 +14,6 @@ public final class Fail extends RuntimeException {
     private static final String MISSING_ADMIN_KEYS =
             "expected the admin API keys on stdin, as a JSON object by agent name\n%s";
 
-    private static final String INTERRUPTED = "interrupted";
-    private static final String NOT_JSON = "expected JSON, got: %s";
-    private static final String CALL_FAILED = "%s: %s failed (%d): %s";
-    private static final String TIMEOUT = "timed out after %ds waiting for %s";
-
     private static final String API_KEY_REJECTED =
             "%s: admin API rejected the API key (check admin_api_key in 03.agents/terraform.tfvars)";
     private static final String UNKNOWN_AGENT = "no '%s' agent in agent_secrets (03.agents/terraform.tfvars)";
@@ -26,15 +21,12 @@ public final class Fail extends RuntimeException {
     private static final String NO_ROLE_FOR_AGENT = "no role for agent '%s'";
 
     private static final String DID_NOT_ON_LEDGER = "%s DID %s not found on the ledger through the agent.\n%s";
-    private static final String NO_SCHEMA_ID = "POST /schemas returned no schema_id: %s";
     private static final String CRED_DEF_FROM_PREVIOUS_LEDGER =
             "the %s wallet has a credential definition from a previous ledger.\n%s";
     private static final String CRED_DEF_KEY_NOT_IN_WALLET = """
             the credential definition is on the ledger, but its private key is not in the %s wallet
             (the agent was recreated while the ledger was kept). Rebuild the ledger and the agents together:
             ./destroy.sh 03.agents 02.ledger && ./create.sh 02.ledger 03.agents 04.bootstrap""";
-    private static final String CRED_DEF_FAILED = "POST /credential-definitions failed (%d): %s";
-    private static final String NO_CRED_DEF_ID = "POST /credential-definitions returned no id: %s";
 
     private static final String NO_ACCEPTED_CONNECTION = "%s shows no active connection from %s";
 
@@ -68,22 +60,6 @@ public final class Fail extends RuntimeException {
         return new Fail(MISSING_ADMIN_KEYS.formatted(USAGE));
     }
 
-    public static Fail ofInterrupted() {
-        return new Fail(INTERRUPTED);
-    }
-
-    public static Fail ofNotJson(String body) {
-        return new Fail(NOT_JSON.formatted(body));
-    }
-
-    public static Fail ofCallFailed(String api, String call, int status, String body) {
-        return new Fail(CALL_FAILED.formatted(api, call, status, body));
-    }
-
-    public static Fail ofTimeout(int seconds, String what) {
-        return new Fail(TIMEOUT.formatted(seconds, what));
-    }
-
     public static Fail ofApiKeyRejected(String agent) {
         return new Fail(API_KEY_REJECTED.formatted(agent));
     }
@@ -104,24 +80,12 @@ public final class Fail extends RuntimeException {
         return new Fail(DID_NOT_ON_LEDGER.formatted(agent, did, RECREATE_HINT));
     }
 
-    public static Fail ofNoSchemaId(Object response) {
-        return new Fail(NO_SCHEMA_ID.formatted(response));
-    }
-
     public static Fail ofCredDefFromPreviousLedger(String agent) {
         return new Fail(CRED_DEF_FROM_PREVIOUS_LEDGER.formatted(agent, RECREATE_HINT));
     }
 
     public static Fail ofCredDefKeyNotInWallet(String agent) {
         return new Fail(CRED_DEF_KEY_NOT_IN_WALLET.formatted(agent));
-    }
-
-    public static Fail ofCredDefFailed(int status, String body) {
-        return new Fail(CRED_DEF_FAILED.formatted(status, body));
-    }
-
-    public static Fail ofNoCredDefId(String body) {
-        return new Fail(NO_CRED_DEF_ID.formatted(body));
     }
 
     public static Fail ofNoAcceptedConnection(String agent, String requester) {

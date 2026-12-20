@@ -1,10 +1,11 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -111,12 +112,12 @@ class RoleRegistrationTest {
     }
 
     private Progress.RepositoryIssued issued(boolean issuerDidChanged) {
-        var context = acapy.context(outputDir, "organization", "build", "repository");
+        var context = Agents.context(acapy, outputDir, "organization", "build", "repository");
         var ledger = new LedgerSetup.Result(new Did("DidO"), "S1", "D1", "D2", issuerDidChanged);
-        var actors = acapy.actors(
-                acapy.actor(Role.ORGANIZATION_ISSUER, "DidO"),
-                acapy.actor(Role.BUILDER, "DidBuild"),
-                acapy.actor(Role.RELEASE_CUSTODIAN, "DidRepository")
+        var actors = Agents.actors(
+                Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO"),
+                Agents.actor(acapy, Role.BUILDER, "DidBuild"),
+                Agents.actor(acapy, Role.RELEASE_CUSTODIAN, "DidRepository")
         );
         var actorSideConnectionIds = new LinkedHashMap<Role, String>();
         actorSideConnectionIds.put(Role.BUILDER, "c1");

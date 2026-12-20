@@ -1,10 +1,11 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +39,7 @@ class ActorsTest {
     @Test
     void test1() {
         // given
-        var context = acapy.context(outputDir, "repository", "organization");
+        var context = Agents.context(acapy, outputDir, "repository", "organization");
 
         // when
         var target = Actors.resolve(context);
@@ -58,7 +59,7 @@ class ActorsTest {
         acapy.on("repository", "GET", "/wallet/did/public", Reply.ok("{\"result\": null}"));
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> Actors.resolve(acapy.context(outputDir, "organization", "repository")));
+        var actual = catchThrowableOfType(Fail.class, () -> Actors.resolve(Agents.context(acapy, outputDir, "organization", "repository")));
 
         // then
         then(actual).hasMessage(Fail.ofNoPublicDid("repository").getMessage());
@@ -68,7 +69,7 @@ class ActorsTest {
     @Test
     void test3() {
         // given
-        var target = Actors.resolve(acapy.context(outputDir, "organization"));
+        var target = Actors.resolve(Agents.context(acapy, outputDir, "organization"));
 
         // when
         var actual = catchThrowableOfType(Fail.class, () -> target.of(Role.DEPLOYER));

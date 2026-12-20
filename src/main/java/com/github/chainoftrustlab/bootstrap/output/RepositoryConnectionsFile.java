@@ -1,11 +1,11 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
 import java.nio.file.Path;
 import java.util.List;
 
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
 
 public record RepositoryConnectionsFile(JsonFile file) {
 

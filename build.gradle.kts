@@ -18,10 +18,17 @@ dependencyLocking {
 
 repositories {
     mavenCentral()
+    maven("https://maven.pkg.github.com/chain-of-trust-lab/acapy-client") {
+        credentials {
+            username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
+            password = providers.gradleProperty("gpr.token").orNull ?: System.getenv("GITHUB_TOKEN")
+        }
+    }
 }
 
 dependencies {
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.18.12")
+    implementation("com.github.chain-of-trust-lab:acapy-client:0.1.0")
+    testImplementation(testFixtures("com.github.chain-of-trust-lab:acapy-client:0.1.0"))
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.assertj:assertj-core:3.27.7")

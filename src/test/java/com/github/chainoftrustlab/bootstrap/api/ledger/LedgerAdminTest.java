@@ -1,7 +1,7 @@
 package com.github.chainoftrustlab.bootstrap.api.ledger;
 
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,14 +40,14 @@ class LedgerAdminTest {
 
         // then
         then(actual.status()).isEqualTo(expectedStatus);
-        then(actual.body()).isEqualTo(reply.body());
+        then(actual.bytes()).isEqualTo(reply.body());
         then(server.call("ledger", "GET", "/status").apiKey()).isNull();
     }
 
     private static Stream<Arguments> test1() {
         return Stream.of(
                 Arguments.of("ready", Reply.ok("{\"ready\": true}"), 200),
-                Arguments.of("starting", new Reply(503, "{\"ready\": false}"), 503)
+                Arguments.of("starting", Reply.status(503, "{\"ready\": false}"), 503)
         );
     }
 }

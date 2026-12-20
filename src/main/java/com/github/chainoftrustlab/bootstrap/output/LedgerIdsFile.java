@@ -1,9 +1,9 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
 import java.nio.file.Path;
 
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
 
 public record LedgerIdsFile(JsonFile file) {
     public static LedgerIdsFile in(Path directory) {

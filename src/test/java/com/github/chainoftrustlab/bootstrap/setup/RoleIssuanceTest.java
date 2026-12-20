@@ -2,12 +2,13 @@ package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.Data;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.Data;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,13 +42,13 @@ class RoleIssuanceTest {
     void setup() {
         acapy = new StubAcaPy();
         var actors = new ArrayList<Actor>();
-        actors.add(acapy.actor(Role.ORGANIZATION_ISSUER, ISSUER_DID.id()));
+        actors.add(Agents.actor(acapy, Role.ORGANIZATION_ISSUER, ISSUER_DID.id()));
         var issuerConnections = new LinkedHashMap<Did, String>();
         var holders = new ArrayList<Role>();
         holders.add(Role.RELEASE_CUSTODIAN);
         holders.addAll(Role.ACTORS);
         for (var role : holders) {
-            var actor = acapy.actor(role, "Did%s".formatted(role.agent()));
+            var actor = Agents.actor(acapy, role, "Did%s".formatted(role.agent()));
             actors.add(actor);
             issuerConnections.put(actor.did(), "c-%s".formatted(role.agent()));
             acapy.connected(role.agent(), Map.of(ISSUER_DID, "c-organization"));
@@ -55,8 +56,8 @@ class RoleIssuanceTest {
         }
         acapy.connected("organization", issuerConnections);
         onLedger = new Progress.OnLedger(
-                acapy.context(outputDir, "organization"),
-                acapy.actors(actors.toArray(Actor[]::new)),
+                Agents.context(acapy, outputDir, "organization"),
+                Agents.actors(actors.toArray(Actor[]::new)),
                 new LedgerSetup.Result(ISSUER_DID, "S1", "DidO:3:CL:1:role", "DidR:3:CL:1:role", false)
         );
     }

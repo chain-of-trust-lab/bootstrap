@@ -1,10 +1,12 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
+import com.github.chainoftrustlab.acapy.AcaPyFail;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.acapy.testing.VirtualTime;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
-import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,7 +35,7 @@ class StartupTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        context = acapy.context(time, outputDir, "organization", "build");
+        context = Agents.context(acapy, time, outputDir, "organization", "build");
         acapy.on("organization", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidO\"}}"));
         acapy.on("build", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidBuild\"}}"));
     }
@@ -65,7 +67,7 @@ class StartupTest {
     void test2() {
         // given
         var checks = new AtomicInteger();
-        acapy.on("ledger", "GET", "/status", _ -> checks.incrementAndGet() < 3 ? new Reply(503, "starting") : READY);
+        acapy.on("ledger", "GET", "/status", _ -> checks.incrementAndGet() < 3 ? Reply.status(503, "starting") : READY);
         acapy.on("organization", "GET", "/status", Reply.ok("{}"));
         acapy.on("build", "GET", "/status", Reply.ok("{}"));
 
@@ -82,7 +84,7 @@ class StartupTest {
     void test3() {
         // given
         acapy.on("ledger", "GET", "/status", READY);
-        acapy.on("build", "GET", "/status", new Reply(401, "{}"));
+        acapy.on("build", "GET", "/status", Reply.status(401, "{}"));
         acapy.on("organization", "GET", "/status", Reply.ok("{}"));
 
         // when
@@ -100,9 +102,9 @@ class StartupTest {
         acapy.on("ledger", "GET", "/status", Reply.ok("{\"ready\": false}"));
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.run(context));
+        var actual = catchThrowableOfType(AcaPyFail.class, () -> target.run(context));
 
         // then
-        then(actual).hasMessage(Fail.ofTimeout(900, "ledger %s".formatted(acapy.host("ledger"))).getMessage());
+        then(actual).hasMessage(AcaPyFail.ofTimeout(900, "ledger %s".formatted(acapy.host("ledger"))).getMessage());
     }
 }

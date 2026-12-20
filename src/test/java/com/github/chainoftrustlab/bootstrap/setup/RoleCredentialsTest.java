@@ -2,14 +2,15 @@ package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.support.Json;
+import com.github.chainoftrustlab.acapy.testing.Data;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.acapy.testing.VirtualTime;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Json;
-import com.github.chainoftrustlab.bootstrap.testing.Data;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
-import com.github.chainoftrustlab.bootstrap.testing.VirtualTime;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +24,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.REPOSITORY;
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
@@ -46,8 +47,8 @@ class RoleCredentialsTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        issuer = acapy.actor(Role.ORGANIZATION_ISSUER, "DidO");
-        holder = acapy.actor(Role.BUILDER, "DidBuild");
+        issuer = Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO");
+        holder = Agents.actor(acapy, Role.BUILDER, "DidBuild");
         acapy.on("build", "GET", "/credentials", _ -> results(anoncreds));
         acapy.on("build", "POST", "/credentials/w3c", _ -> results(jsonLd));
     }

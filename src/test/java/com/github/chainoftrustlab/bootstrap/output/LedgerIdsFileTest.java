@@ -1,8 +1,8 @@
 package com.github.chainoftrustlab.bootstrap.output;
 
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.Data;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.Data;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

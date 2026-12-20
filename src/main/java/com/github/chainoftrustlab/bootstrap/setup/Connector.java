@@ -1,11 +1,12 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.Connection;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.Recorded;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.AcaPyFail;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.dto.Connection;
+import com.github.chainoftrustlab.acapy.dto.Recorded;
+import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -52,7 +53,7 @@ final class Connector {
     }
 
     static List<Connection> usable(AgentAdmin agent, Did theirDid) {
-        return agent.connections().get(theirDid.sov()).stream()
+        return agent.connections().withTheirPublicDid(theirDid.sov()).stream()
                 .filter(Connection::usable)
                 .toList();
     }
@@ -71,7 +72,7 @@ final class Connector {
         try {
             return agent.connections().get().stream()
                     .anyMatch(c -> c.isWith(did) && c.active());
-        } catch (Fail _) {
+        } catch (AcaPyFail _) {
             return false;
         }
     }

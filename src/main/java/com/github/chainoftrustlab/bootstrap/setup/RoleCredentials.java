@@ -1,28 +1,28 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.AnonCredsCredential;
-import com.github.chainoftrustlab.bootstrap.api.acapy.dto.W3cRecord;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.dto.AnonCredsCredential;
+import com.github.chainoftrustlab.acapy.dto.W3cRecord;
+import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.domain.RoleCredential;
 import com.github.chainoftrustlab.bootstrap.support.Check;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Wait;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import static com.github.chainoftrustlab.acapy.support.Json.flat;
+import static com.github.chainoftrustlab.acapy.support.Json.obj;
+import static com.github.chainoftrustlab.acapy.support.Json.texts;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.NO_SCOPE;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.PROOF_TYPE;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_CONTEXT;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_SCHEMA;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.VC_CONTEXT;
-import static com.github.chainoftrustlab.bootstrap.support.Json.flat;
-import static com.github.chainoftrustlab.bootstrap.support.Json.obj;
-import static com.github.chainoftrustlab.bootstrap.support.Json.texts;
 
 public enum RoleCredentials {
     INSTANCE;

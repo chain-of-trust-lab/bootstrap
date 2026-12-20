@@ -1,8 +1,8 @@
 package com.github.chainoftrustlab.bootstrap.config;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.github.chainoftrustlab.acapy.support.Json;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Json;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;

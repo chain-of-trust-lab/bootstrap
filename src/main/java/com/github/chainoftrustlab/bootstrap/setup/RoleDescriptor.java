@@ -1,46 +1,25 @@
-package com.github.chainoftrustlab.bootstrap.api.acapy.dto;
+package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.MissingNode;
+import com.github.chainoftrustlab.acapy.dto.PresExRecord;
+import com.github.chainoftrustlab.acapy.support.Json;
 import com.github.chainoftrustlab.bootstrap.domain.Vocabulary;
-import com.github.chainoftrustlab.bootstrap.support.Json;
 import java.util.List;
 
-import static com.github.chainoftrustlab.bootstrap.support.Json.orEmpty;
-
-public record PresExRecord(
-        String presExId,
-        String state,
-        String errorMsg,
-        String createdAt,
-        JsonNode byFormat
-)
-        implements Recorded {
+/// One input descriptor of repository-controller's role request, with the issuer it names.
+record RoleDescriptor(String id, String issuer) {
     private static final String ISSUER_PATH = "$.issuer";
 
-    public PresExRecord {
-        presExId = orEmpty(presExId);
-        state = orEmpty(state);
-        createdAt = orEmpty(createdAt);
-        byFormat = byFormat == null ? MissingNode.getInstance() : byFormat;
-    }
-
-    public String rejection() {
-        return errorMsg == null ? "no reason given" : errorMsg;
-    }
-
-    public record RoleDescriptor(String id, String issuer) {}
-
-    public List<RoleDescriptor> roleDescriptors() {
-        var descriptors = byFormat
-                .path("pres_request")
-                .path("dif")
+    /// empty unless every descriptor of the request asks for a RoleCredential
+    static List<RoleDescriptor> of(PresExRecord record) {
+        var descriptors = record
+                .request()
                 .path("presentation_definition")
                 .path("input_descriptors");
         var roleDescriptors = Json
                 .each(descriptors)
-                .filter(PresExRecord::asksForRole)
-                .map(PresExRecord::roleDescriptor)
+                .filter(RoleDescriptor::asksForRole)
+                .map(RoleDescriptor::of)
                 .toList();
 
         if (roleDescriptors.isEmpty() || roleDescriptors.size() != descriptors.size()) return List.of();
@@ -54,7 +33,7 @@ public record PresExRecord(
                 .anyMatch(s -> s.path("uri").asText().equals(Vocabulary.ROLE_TYPE));
     }
 
-    private static RoleDescriptor roleDescriptor(JsonNode descriptor) {
+    private static RoleDescriptor of(JsonNode descriptor) {
         var issuer = Json
                 .each(descriptor.path("constraints").path("fields"))
                 .filter(field -> Json.texts(field.path("path")).contains(ISSUER_PATH))

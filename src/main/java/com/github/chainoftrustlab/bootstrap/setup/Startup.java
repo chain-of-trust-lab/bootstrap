@@ -1,9 +1,10 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.api.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.AcaPyFail;
+import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
+import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.api.ledger.LedgerAdmin;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.support.Wait;
 
 public enum Startup {
     INSTANCE;
@@ -27,7 +28,7 @@ public enum Startup {
 
         try {
             return response.ok() && response.json().path("ready").asBoolean(false);
-        } catch (Fail _) {
+        } catch (AcaPyFail _) {
             return false;
         }
     }

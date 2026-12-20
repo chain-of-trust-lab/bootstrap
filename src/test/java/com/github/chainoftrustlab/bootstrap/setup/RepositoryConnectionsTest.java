@@ -1,12 +1,13 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.github.chainoftrustlab.bootstrap.domain.Did;
+import com.github.chainoftrustlab.acapy.Did;
+import com.github.chainoftrustlab.acapy.testing.Data;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
+import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import com.github.chainoftrustlab.bootstrap.testing.Data;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy;
-import com.github.chainoftrustlab.bootstrap.testing.StubAcaPy.Reply;
+import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,18 +48,18 @@ class RepositoryConnectionsTest {
     void test1() throws IOException {
         // given
         var actors = new ArrayList<Actor>();
-        actors.add(acapy.actor(Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id()));
+        actors.add(Agents.actor(acapy, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id()));
         var repositoryConnections = new LinkedHashMap<Did, String>();
         for (var role : Role.ACTORS) {
-            var actor = acapy.actor(role, "Did%s".formatted(role.agent()));
+            var actor = Agents.actor(acapy, role, "Did%s".formatted(role.agent()));
             actors.add(actor);
             acapy.connected(role.agent(), Map.of(REPOSITORY_DID, "c-%s".formatted(role.agent())));
             repositoryConnections.put(actor.did(), "r-%s".formatted(role.agent()));
         }
         acapy.connected("repository", repositoryConnections);
         var issued = new Progress.Issued(
-                acapy.context(outputDir, "organization"),
-                acapy.actors(actors.toArray(Actor[]::new)),
+                Agents.context(acapy, outputDir, "organization"),
+                Agents.actors(actors.toArray(Actor[]::new)),
                 new LedgerSetup.Result(new Did("DidO"), "S1", "D1", "D2", false)
         );
 
@@ -92,8 +93,8 @@ class RepositoryConnectionsTest {
     @Test
     void test2() {
         // given
-        var repository = acapy.actor(Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id());
-        var builder = acapy.actor(Role.BUILDER, "DidBuild");
+        var repository = Agents.actor(acapy, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id());
+        var builder = Agents.actor(acapy, Role.BUILDER, "DidBuild");
         var abandoned = """
                 {"connection_id": "r-old", "state": "abandoned", "their_did": "did:sov:DidBuild", "created_at": "1"}""";
         acapy.on("repository", "GET", "/connections", Reply.ok("{\"results\": [%s]}".formatted(abandoned)));
