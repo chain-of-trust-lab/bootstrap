@@ -14,7 +14,7 @@ import java.util.function.BooleanSupplier;
 final class Connector {
     private Connector() {}
 
-    static String connect(Actor from, Actor to, Wait.Time time) {
+    static String connect(Actor from, Actor to, String alias, Wait.Time time) {
         if (newest(from.agent(), to.did()).isPresent()) {
             BooleanSupplier bothShow = () -> isActive(from.agent(), to.did()) && sees(to.agent(), from.did());
             if (Wait.stale(time).until("%s to show the existing connection".formatted(to.name()), bothShow)) {
@@ -29,7 +29,7 @@ final class Connector {
             }
             System.out.printf("  removed %d stale connection(s): %s does not know them (recreated?)%n", stale.size(), to.name());
         }
-        from.agent().didExchange().createRequest(to.did().sov(), to.name());
+        from.agent().didExchange().createRequest(to.did().sov(), alias);
 
         System.out.println("  connection requested");
         var exchange = Wait.exchange(time);

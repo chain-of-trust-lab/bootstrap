@@ -10,6 +10,9 @@ import java.util.LinkedHashMap;
 public enum ConnectActorsToRepository {
     INSTANCE;
 
+    /// The agents and the attestors find the repository agent's connection by this alias, whatever the target app.
+    static final String REPOSITORY_ALIAS = "repository";
+
     public Progress.ActorsConnected run(Progress.OrganizationRolesIssued issued) {
         var time = issued.app().shared().context().time();
         var actors = issued.app().actors();
@@ -20,7 +23,7 @@ public enum ConnectActorsToRepository {
         var repositorySide = new LinkedHashMap<Role, String>();
         for (var actor : actors.byRole().values()) {
             System.out.printf("%s (%s) to %s (%s)%n", actor.name(), actor.did(), repository.name(), repository.did());
-            var connectionId = Connector.connect(actor, repository, time);
+            var connectionId = Connector.connect(actor, repository, REPOSITORY_ALIAS, time);
             actorSide.put(actor.role(), connectionId);
             repositorySide.put(actor.role(), Connector.accepted(repository, actor));
             connections.add(new Connection(actor.name(), actor.did(), connectionId));

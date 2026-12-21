@@ -113,4 +113,42 @@ class ConnectActorsToRepositoryTest {
         // then
         then(actual).hasMessage(Fail.ofNoAcceptedConnection("repository.verified", "build.verified").getMessage());
     }
+
+    @DisplayName("T3. GIVEN an actor not connected yet, WHEN run, THEN it requests the connection with the alias repository")
+    @Test
+    void test3() {
+        // given
+        var builderConnections = new ArrayList<String>();
+        var repositoryConnections = new ArrayList<String>();
+        var builder = Agents.actor(acapy, VERIFIED, Role.BUILDER, "DidBuild");
+        var custodian = Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id());
+        acapy.on("build", "GET", "/connections", _ -> connections(builderConnections));
+        acapy.on("repository", "GET", "/connections", _ -> connections(repositoryConnections));
+        acapy.on("build", "POST", "/didexchange/create-request", _ -> {
+            builderConnections.add(connection("c1", REPOSITORY_DID));
+            repositoryConnections.add(connection("r1", builder.did()));
+            return Reply.ok("{}");
+        });
+        var issuer = Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO");
+        var targetAppActors = Agents.targetApp(VERIFIED, custodian, builder);
+        var shared = new Progress.LedgerPrepared(
+                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "D1", false));
+        var issued = new Progress.OrganizationRolesIssued(new Progress.RepositoryPrepared(shared, targetAppActors, "D2"), null);
+
+        // when
+        target.run(issued);
+
+        // then
+        then(acapy.call("build", "POST", "/didexchange/create-request").query())
+                .containsEntry("their_public_did", REPOSITORY_DID.sov())
+                .containsEntry("alias", "repository");
+    }
+
+    private static String connection(String id, Did theirDid) {
+        return "{\"connection_id\": \"%s\", \"state\": \"active\", \"their_did\": \"%s\", \"created_at\": \"1\"}".formatted(id, theirDid.sov());
+    }
+
+    private static Reply connections(List<String> connections) {
+        return Reply.ok("{\"results\": [%s]}".formatted(String.join(",", connections)));
+    }
 }

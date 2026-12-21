@@ -28,7 +28,7 @@ public enum IssueOrganizationRoles {
         var role = holder.role();
         System.out.printf("%s (%s): %s, %s%n", holder.name(), holder.did(), role.title(), role.actorType().term());
 
-        var connectionId = Connector.connect(issuer, holder, time);
+        var connectionId = Connector.connect(issuer, holder, holder.name(), time);
         var credential = RoleCredentials.INSTANCE.ensure(issuer, shared.ledger().credDefId(), holder, connectionId, scope, time);
         return new RoleCredentialsFile.Holder(holder.name(), holder.did(), connectionId, credential);
     }

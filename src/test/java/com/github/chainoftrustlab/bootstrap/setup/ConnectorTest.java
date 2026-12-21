@@ -53,7 +53,7 @@ class ConnectorTest {
     @Test
     void test1() {
         // when
-        var actual = Connector.connect(from, to, time);
+        var actual = Connector.connect(from, to, "build", time);
 
         // then
         then(actual).isEqualTo("c1");
@@ -70,7 +70,7 @@ class ConnectorTest {
         toConnections.add(connection("c0-build", FROM_DID));
 
         // when
-        var actual = Connector.connect(from, to, time);
+        var actual = Connector.connect(from, to, "build", time);
 
         // then
         then(actual).isEqualTo("c0");
@@ -89,7 +89,7 @@ class ConnectorTest {
         });
 
         // when
-        var actual = Connector.connect(from, to, time);
+        var actual = Connector.connect(from, to, "build", time);
 
         // then
         then(actual).isEqualTo("c1");
