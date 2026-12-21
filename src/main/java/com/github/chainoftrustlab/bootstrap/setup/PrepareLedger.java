@@ -19,7 +19,7 @@ public enum PrepareLedger {
     INSTANCE;
 
     /// the schema and the organization's credential definition, shared by every target app
-    public record Result(Did issuerDid, String schemaId, String credDefId, boolean issuerDidChanged) {}
+    public record Result(Did issuerDid, String schemaId, String credDefId) {}
 
     public Progress.LedgerPrepared run(Progress.EnvironmentChecked checked) {
         var context = checked.context();
@@ -33,10 +33,13 @@ public enum PrepareLedger {
 
         var ledgerIds = context.ledgerIds();
         var issuerDidChanged = !ledgerIds.previousIssuerDid().equals(issuerDid.id());
-        // written now: network reads issuer_did even when a later step fails
+        // written before the stop: network reads issuer_did to rebuild the repository agents
         ledgerIds.write(context.config().ledgerHost(), issuerDid, schemaId, credDefId, List.of());
 
-        return new Progress.LedgerPrepared(context, issuer, new Result(issuerDid, schemaId, credDefId, issuerDidChanged));
+        // stops before any repository agent writes to the ledger: replacing it later loses the key of its credential definition
+        if (issuerDidChanged) throw Fail.ofIssuerDidChanged();
+
+        return new Progress.LedgerPrepared(context, issuer, new Result(issuerDid, schemaId, credDefId));
     }
 
     static void requireOnLedger(Actor actor) {

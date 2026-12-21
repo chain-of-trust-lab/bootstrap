@@ -37,9 +37,9 @@ public final class Fail extends RuntimeException {
     private static final String UNEXPECTED_VALUES = "%s with unexpected values: %s";
 
     private static final String ISSUER_DID_CHANGED = """
-            04.bootstrap/ledger-ids.json had no or another issuer_did before this run, so the %1$s agent's \
-            controller does not trust the organization yet.
-            Run ./create.sh 03.agents, which replaces the %1$s agent with the new issuer_did, then run the \
+            04.bootstrap/ledger-ids.json had no or another issuer_did before this run, so the controllers of the \
+            repository agents do not trust the organization yet.
+            Run ./create.sh 03.agents, which replaces the repository agents with the new issuer_did, then run the \
             bootstrap again.""";
     private static final String ROLE_NOT_REGISTERED = """
             %1$s did not register the %2$s role of %3$s within %4$ds (%5$s).
@@ -106,8 +106,8 @@ public final class Fail extends RuntimeException {
         return new Fail(UNEXPECTED_VALUES.formatted(what, String.join("; ", problems)));
     }
 
-    public static Fail ofIssuerDidChanged(String repositoryAgent) {
-        return new Fail(ISSUER_DID_CHANGED.formatted(repositoryAgent));
+    public static Fail ofIssuerDidChanged() {
+        return new Fail(ISSUER_DID_CHANGED);
     }
 
     public static Fail ofRoleNotRegistered(String repositoryAgent, String role, String agent, int seconds,

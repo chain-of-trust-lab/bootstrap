@@ -56,7 +56,7 @@ class IssueOrganizationRolesTest {
         var shared = new Progress.LedgerPrepared(
                 Agents.context(acapy, outputDir),
                 Agents.actor(acapy, Role.ORGANIZATION_ISSUER, ISSUER_DID.id()),
-                new PrepareLedger.Result(ISSUER_DID, "S1", "DidO:3:CL:1:role", false)
+                new PrepareLedger.Result(ISSUER_DID, "S1", "DidO:3:CL:1:role")
         );
         app = new Progress.RepositoryPrepared(shared, verified, "DidR:3:CL:1:role");
     }

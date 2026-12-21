@@ -29,7 +29,7 @@ class FailTest {
                         "build holds a credential with unexpected values: a is 1; b is missing"),
                 Arguments.of("DID not on the ledger, with the hint", Fail.ofDidNotOnLedger("organization", "DidO"),
                         Expected.DID_NOT_ON_LEDGER),
-                Arguments.of("issuer_did changed, agent named twice", Fail.ofIssuerDidChanged("repository"),
+                Arguments.of("issuer_did changed, the repository agents named", Fail.ofIssuerDidChanged(),
                         Expected.ISSUER_DID_CHANGED),
                 Arguments.of(
                         "role not registered, six values",
@@ -50,9 +50,9 @@ class FailTest {
                 recreate the agents (./destroy.sh 03.agents && ./create.sh 03.agents) and run the bootstrap again.""";
 
         private static final String ISSUER_DID_CHANGED = """
-                04.bootstrap/ledger-ids.json had no or another issuer_did before this run, so the repository agent's controller \
-                does not trust the organization yet.
-                Run ./create.sh 03.agents, which replaces the repository agent with the new issuer_did, then run the bootstrap \
+                04.bootstrap/ledger-ids.json had no or another issuer_did before this run, so the controllers of the repository \
+                agents do not trust the organization yet.
+                Run ./create.sh 03.agents, which replaces the repository agents with the new issuer_did, then run the bootstrap \
                 again.""";
 
         private static final String ROLE_NOT_REGISTERED = """

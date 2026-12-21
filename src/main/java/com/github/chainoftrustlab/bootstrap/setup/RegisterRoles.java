@@ -1,7 +1,5 @@
 package com.github.chainoftrustlab.bootstrap.setup;
 
-import com.github.chainoftrustlab.bootstrap.support.Fail;
-
 public enum RegisterRoles {
     INSTANCE;
 
@@ -21,8 +19,6 @@ public enum RegisterRoles {
                 System.out.println("  role registered");
                 continue;
             }
-
-            if (ledger.issuerDidChanged()) throw Fail.ofIssuerDidChanged(repository.name());
 
             var fromOrganization = RoleCredentials.INSTANCE.findJsonLd(holder.agent(), holder, ledger.issuerDid()).orElseThrow();
             var fromRepository = RoleCredentials.INSTANCE.findJsonLd(holder.agent(), holder, repository.did()).orElseThrow();

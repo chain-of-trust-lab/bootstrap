@@ -62,7 +62,7 @@ class ConnectActorsToRepositoryTest {
         var custodian = Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id());
         var targetAppActors = Agents.targetApp(VERIFIED, custodian, actors.toArray(Actor[]::new));
         var shared = new Progress.LedgerPrepared(
-                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "D1", false));
+                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "D1"));
         var issued = new Progress.OrganizationRolesIssued(new Progress.RepositoryPrepared(shared, targetAppActors, "D2"), null);
 
         // when
@@ -132,7 +132,7 @@ class ConnectActorsToRepositoryTest {
         var issuer = Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO");
         var targetAppActors = Agents.targetApp(VERIFIED, custodian, builder);
         var shared = new Progress.LedgerPrepared(
-                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "D1", false));
+                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "D1"));
         var issued = new Progress.OrganizationRolesIssued(new Progress.RepositoryPrepared(shared, targetAppActors, "D2"), null);
 
         // when

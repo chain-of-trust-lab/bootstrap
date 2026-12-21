@@ -45,7 +45,7 @@ class PrepareRepositoryTest {
         shared = new Progress.LedgerPrepared(
                 Agents.context(acapy, outputDir),
                 Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO"),
-                new PrepareLedger.Result(new Did("DidO"), SCHEMA, "DidO:3:CL:1:role", false)
+                new PrepareLedger.Result(new Did("DidO"), SCHEMA, "DidO:3:CL:1:role")
         );
         acapy.on("repository", "GET", "/ledger/did-verkey", Reply.ok("{\"verkey\": \"V2\"}"));
         acapy.on("repository", "GET", "/credential-definitions/created", Reply.ok("{\"credential_definition_ids\": []}"));

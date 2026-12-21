@@ -4,7 +4,6 @@ import com.github.chainoftrustlab.acapy.Did;
 import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
 import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
-import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static com.github.chainoftrustlab.bootstrap.testing.Agents.VERIFIED;
-import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
 @DisplayName("UT. RegisterRolesTest.")
@@ -70,32 +68,22 @@ class RegisterRolesTest {
         acapy.close();
     }
 
-    @DisplayName("T1. GIVEN the repository agent holds both role credentials, WHEN run, THEN skips it, even after an issuer_did change")
+    @DisplayName("T1. GIVEN the repository agent holds both role credentials, WHEN run, THEN skips it")
     @Test
     void test1() {
         // given
         repositoryHolds.addAll(List.of(FROM_ORGANIZATION, FROM_REPOSITORY));
 
         // when
-        target.run(issued(true));
+        target.run(issued());
 
         // then
         then(acapy.calls("build", "GET", RECORDS)).isEmpty();
     }
 
-    @DisplayName("T2. GIVEN the role is not registered and the issuer_did changed, WHEN run, THEN fails: repository-controller trusts the old one")
+    @DisplayName("T2. GIVEN a role request, WHEN run, THEN presents both role credentials, signed with the agent's DID")
     @Test
     void test2() {
-        // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.run(issued(true)));
-
-        // then
-        then(actual).hasMessage(Fail.ofIssuerDidChanged("repository.verified").getMessage());
-    }
-
-    @DisplayName("T3. GIVEN a role request, WHEN run, THEN presents both role credentials, signed with the agent's DID")
-    @Test
-    void test3() {
         // given
         buildRecords.add(ROLE_REQUEST);
         acapy.on("build", "POST", "%s/p1/send-presentation".formatted(RECORDS), _ -> {
@@ -104,7 +92,7 @@ class RegisterRolesTest {
         });
 
         // when
-        target.run(issued(false));
+        target.run(issued());
 
         // then
         var presentation = acapy.call("build", "POST", "%s/p1/send-presentation".formatted(RECORDS)).body();
@@ -112,11 +100,11 @@ class RegisterRolesTest {
                 {"dif":{"issuer_id":"did:sov:DidBuild","record_ids":{"organization":["w-organization"],"repository":["w-repository"]}}}""");
     }
 
-    private Progress.RepositoryRolesIssued issued(boolean issuerDidChanged) {
+    private Progress.RepositoryRolesIssued issued() {
         var shared = new Progress.LedgerPrepared(
                 Agents.context(acapy, outputDir),
                 Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO"),
-                new PrepareLedger.Result(new Did("DidO"), "S1", "D1", issuerDidChanged)
+                new PrepareLedger.Result(new Did("DidO"), "S1", "D1")
         );
         var verified = Agents.targetApp(
                 VERIFIED,

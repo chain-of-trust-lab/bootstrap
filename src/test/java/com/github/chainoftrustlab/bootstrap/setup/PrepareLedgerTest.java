@@ -11,6 +11,7 @@ import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -61,13 +62,14 @@ class PrepareLedgerTest {
     @Test
     void test2() throws IOException {
         // given
+        previousRunWith("DidO");
         onLedger(SCHEMA, CRED_DEF);
 
         // when
         var actual = target.run(started);
 
         // then
-        then(actual.ledger()).isEqualTo(new PrepareLedger.Result(new Did("DidO"), SCHEMA, CRED_DEF, true));
+        then(actual.ledger()).isEqualTo(new PrepareLedger.Result(new Did("DidO"), SCHEMA, CRED_DEF));
         then(acapy.calls("organization", "POST", "/schemas")).isEmpty();
         then(acapy.calls("organization", "POST", "/credential-definitions")).isEmpty();
         var ledgerIds = Data.parse(Files.readString(outputDir.resolve("ledger-ids.json")), JsonNode.class);
@@ -75,24 +77,40 @@ class PrepareLedgerTest {
         then(ledgerIds.path("target_apps").properties()).isEmpty();
     }
 
-    @DisplayName("T3. GIVEN ledger-ids.json with the same issuer_did, WHEN run, THEN the issuer DID did not change")
+    @DisplayName("T3. GIVEN no ledger-ids.json, WHEN run, THEN writes the issuer_did and stops before any repository agent starts")
     @Test
-    void test3() {
+    void test3() throws IOException {
         // given
         onLedger(SCHEMA, CRED_DEF);
-        target.run(started);
 
         // when
-        var actual = target.run(started);
+        var actual = catchThrowableOfType(Fail.class, () -> target.run(started));
 
         // then
-        then(actual.ledger().issuerDidChanged()).isFalse();
+        then(actual).hasMessage(Fail.ofIssuerDidChanged().getMessage());
+        then(issuerDidInFile()).isEqualTo("DidO");
     }
 
-    @DisplayName("T4. GIVEN ids the wallet remembers but the ledger does not have, WHEN run, THEN creates new ones")
+    @DisplayName("T4. GIVEN ledger-ids.json with another issuer_did, WHEN run, THEN stops the same way and records the new one")
     @Test
-    void test4() {
+    void test4() throws IOException {
         // given
+        previousRunWith("DidOld");
+        onLedger(SCHEMA, CRED_DEF);
+
+        // when
+        var actual = catchThrowableOfType(Fail.class, () -> target.run(started));
+
+        // then
+        then(actual).hasMessage(Fail.ofIssuerDidChanged().getMessage());
+        then(issuerDidInFile()).isEqualTo("DidO");
+    }
+
+    @DisplayName("T5. GIVEN ids the wallet remembers but the ledger does not have, WHEN run, THEN creates new ones")
+    @Test
+    void test5() {
+        // given
+        previousRunWith("DidO");
         acapy.on("organization", "GET", "/schemas/created", Reply.ok("{\"schema_ids\": [\"Old:2:RoleCredential:1.0\"]}"));
         acapy.on("organization", "GET", "/schemas/Old:2:RoleCredential:1.0", Reply.status(404, "{}"));
         acapy.on("organization", "POST", "/schemas", Reply.ok("{\"schema_id\": \"%s\"}".formatted(SCHEMA)));
@@ -110,10 +128,11 @@ class PrepareLedgerTest {
         acapy.call("organization", "POST", "/credential-definitions");
     }
 
-    @DisplayName("T5. GIVEN only a credential definition with another tag, WHEN run, THEN creates one with the role tag")
+    @DisplayName("T6. GIVEN only a credential definition with another tag, WHEN run, THEN creates one with the role tag")
     @Test
-    void test5() {
+    void test6() {
         // given
+        previousRunWith("DidO");
         onLedger(SCHEMA, "DidO:3:CL:1:other");
         acapy.on("organization", "POST", "/credential-definitions", Reply.ok("{\"credential_definition_id\": \"%s\"}".formatted(CRED_DEF)));
 
@@ -123,6 +142,14 @@ class PrepareLedgerTest {
         // then
         then(actual.ledger().credDefId()).isEqualTo(CRED_DEF);
         then(acapy.calls("organization", "GET", "/credential-definitions/DidO:3:CL:1:other")).isEmpty();
+    }
+
+    private void previousRunWith(String issuerDid) {
+        started.context().ledgerIds().write("ledger.example", new Did(issuerDid), SCHEMA, CRED_DEF, List.of());
+    }
+
+    private String issuerDidInFile() throws IOException {
+        return Data.parse(Files.readString(outputDir.resolve("ledger-ids.json")), JsonNode.class).path("issuer_did").asText();
     }
 
     private void credDefOnLedger(String agent, String credDefId) {

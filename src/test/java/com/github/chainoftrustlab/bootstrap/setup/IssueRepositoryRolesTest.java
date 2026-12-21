@@ -54,7 +54,7 @@ class IssueRepositoryRolesTest {
         var issuer = Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO");
         var custodian = Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, "DidRepository");
         var shared = new Progress.LedgerPrepared(
-                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "DidO:3:CL:1:role", false));
+                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "DidO:3:CL:1:role"));
         var verified = Agents.targetApp(VERIFIED, custodian, actors.toArray(Actor[]::new));
         var issued = new Progress.OrganizationRolesIssued(new Progress.RepositoryPrepared(shared, verified, REPOSITORY_CRED_DEF), null);
         connected = new Progress.ActorsConnected(issued, null, actorSideConnectionIds, repositorySideConnectionIds);
