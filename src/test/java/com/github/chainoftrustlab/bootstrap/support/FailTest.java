@@ -37,7 +37,9 @@ class FailTest {
                         Expected.ROLE_NOT_REGISTERED
                 ),
                 Arguments.of("missing admin keys, with the usage", Fail.ofMissingAdminKeys(),
-                        Expected.MISSING_ADMIN_KEYS)
+                        Expected.MISSING_ADMIN_KEYS),
+                Arguments.of("missing admin key, with the agent and its target app", Fail.ofMissingAdminKey("build.peer", "app-peer"),
+                        "no admin API key for build.peer, an agent of app-peer, on stdin (agent_secrets in 03.agents/terraform.tfvars)")
         );
     }
 
@@ -62,7 +64,8 @@ class FailTest {
         private static final String MISSING_ADMIN_KEYS = """
                 expected the admin API keys on stdin, as a JSON object by agent name
                 usage: java -jar bootstrap.jar --ledger-host <host[:port]> --agents-domain <domain> --output-dir <dir>
-                with the admin API keys on stdin, as a JSON object by agent name: {"organization": "<key>", ...}
+                with the admin API keys on stdin, as a JSON object by agent name:
+                {"organization": "<key>", "repository.verified": "<key>", "build.verified": "<key>", ...}
                 """;
     }
 }

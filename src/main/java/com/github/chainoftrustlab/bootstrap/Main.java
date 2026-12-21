@@ -3,16 +3,18 @@ package com.github.chainoftrustlab.bootstrap;
 import com.github.chainoftrustlab.acapy.AcaPyFail;
 import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.config.Config;
+import com.github.chainoftrustlab.bootstrap.domain.TargetApp;
+import com.github.chainoftrustlab.bootstrap.setup.CheckEnvironment;
+import com.github.chainoftrustlab.bootstrap.setup.ConnectActorsToRepository;
 import com.github.chainoftrustlab.bootstrap.setup.Context;
-import com.github.chainoftrustlab.bootstrap.setup.LedgerSetup;
-import com.github.chainoftrustlab.bootstrap.setup.Progress;
-import com.github.chainoftrustlab.bootstrap.setup.RepositoryConnections;
-import com.github.chainoftrustlab.bootstrap.setup.RepositoryIssuance;
-import com.github.chainoftrustlab.bootstrap.setup.RoleIssuance;
-import com.github.chainoftrustlab.bootstrap.setup.RoleRegistration;
-import com.github.chainoftrustlab.bootstrap.setup.Startup;
+import com.github.chainoftrustlab.bootstrap.setup.IssueOrganizationRoles;
+import com.github.chainoftrustlab.bootstrap.setup.IssueRepositoryRoles;
+import com.github.chainoftrustlab.bootstrap.setup.PrepareLedger;
+import com.github.chainoftrustlab.bootstrap.setup.PrepareRepository;
+import com.github.chainoftrustlab.bootstrap.setup.RecordResults;
+import com.github.chainoftrustlab.bootstrap.setup.RegisterRoles;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
-import java.util.function.Function;
+import java.util.Arrays;
 
 public final class Main {
     private Main() {}
@@ -27,13 +29,15 @@ public final class Main {
     }
 
     static void run(Config config, Wait.Time time) {
-        Function<Context, Progress.Started> start = Startup.INSTANCE::run;
-        start
-                .andThen(LedgerSetup.INSTANCE::run)
-                .andThen(RoleIssuance.INSTANCE::run)
-                .andThen(RepositoryConnections.INSTANCE::run)
-                .andThen(RepositoryIssuance.INSTANCE::run)
-                .andThen(RoleRegistration.INSTANCE::run)
-                .apply(Context.of(config, time));
+        var environment = CheckEnvironment.INSTANCE.run(Context.of(config, time));
+        var ledger = PrepareLedger.INSTANCE.run(environment);
+
+        Arrays.stream(TargetApp.values())
+                .map(app -> PrepareRepository.INSTANCE.run(ledger, app))
+                .map(IssueOrganizationRoles.INSTANCE::run)
+                .map(ConnectActorsToRepository.INSTANCE::run)
+                .map(IssueRepositoryRoles.INSTANCE::run)
+                .gather(RecordResults.INSTANCE.of(ledger))
+                .forEach(RegisterRoles.INSTANCE::run);
     }
 }

@@ -10,7 +10,7 @@
       "id": "did:sov:DidBuild",
       "type": ["Service"],
       "role": "Builder",
-      "scope": "https://github.com/chain-of-trust-lab/rest-api"
+      "scope": "https://github.com/chain-of-trust-lab/app-verified"
     },
     "proof": {"type": "Ed25519Signature2018", "verificationMethod": "did:sov:DidRepository#key-1"}
   }

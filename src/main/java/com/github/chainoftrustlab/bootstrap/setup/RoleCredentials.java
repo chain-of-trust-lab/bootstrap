@@ -40,12 +40,12 @@ public enum RoleCredentials {
     }
 
     public Optional<W3cRecord> findJsonLd(AgentAdmin wallet, Actor holder, Did issuerDid) {
-        var term = holder.role().term();
+        var titleAsJsonLd = holder.role().titleAsJsonLd();
         return wallet.credentials().w3c(List.of(holder.did().sov()))
                 .stream()
                 .filter(record -> texts(record.credValue().path("type")).contains("RoleCredential"))
                 .filter(record -> record.issuerId().equals(issuerDid.sov()))
-                .filter(record -> flat(record.subject()).stream().anyMatch(s -> s.path("role").asText().equals(term)))
+                .filter(record -> flat(record.subject()).stream().anyMatch(s -> s.path("role").asText().equals(titleAsJsonLd)))
                 .reduce((first, second) -> second);
     }
 
@@ -58,7 +58,7 @@ public enum RoleCredentials {
             Wait.Time time
     ) {
         AnonCredsCredential anoncreds() {
-            var role = holder.role().anoncreds();
+            var role = holder.role().title();
             var credential = findOrIssue("indy", role, this::findAnoncreds, this::anoncredsOffer);
             new Check()
                     .equal("role", credential.attr("role"), role)
@@ -71,7 +71,8 @@ public enum RoleCredentials {
 
         W3cRecord jsonLd() {
             var role = holder.role();
-            var record = findOrIssue("ld_proof", role.term(), () -> INSTANCE.findJsonLd(holder.agent(), holder, issuer.did()), this::jsonLdOffer);
+            var title = role.titleAsJsonLd();
+            var record = findOrIssue("ld_proof", title, () -> INSTANCE.findJsonLd(holder.agent(), holder, issuer.did()), this::jsonLdOffer);
             var vc = record.credValue();
             var credentialSubject = record.subject();
             new Check()
@@ -85,7 +86,7 @@ public enum RoleCredentials {
                     .equal("proof.type", vc.path("proof").path("type").asText(), PROOF_TYPE)
                     .startsWith("proof.verificationMethod", vc.path("proof").path("verificationMethod").asText(),
                             "%s#".formatted(issuer.did().sov()))
-                    .orFail("%s holds a JSON-LD %s credential".formatted(holder.name(), role.term()));
+                    .orFail("%s holds a JSON-LD %s credential".formatted(holder.name(), role.titleAsJsonLd()));
             return record;
         }
 
@@ -103,7 +104,7 @@ public enum RoleCredentials {
         private Optional<AnonCredsCredential> findAnoncreds() {
             var wql = obj(
                     "cred_def_id", credDefId,
-                    "attr::role::value", holder.role().anoncreds()
+                    "attr::role::value", holder.role().title()
             );
             return holder.agent().credentials().get(wql).stream().findFirst();
         }
@@ -113,7 +114,7 @@ public enum RoleCredentials {
             offer.set("credential_preview", obj(
                     "@type", "issue-credential/2.0/credential-preview",
                     "attributes", List.of(
-                            obj("name", "role", "value", holder.role().anoncreds()),
+                            obj("name", "role", "value", holder.role().title()),
                             obj("name", "holder_did", "value", subject()),
                             obj("name", "scope", "value", anoncredsScope()),
                             obj("name", "issued_at", "value", now()))));
@@ -125,7 +126,7 @@ public enum RoleCredentials {
             var credentialSubject = obj(
                     "id", subject(),
                     "type", role.actorType().term(),
-                    "role", role.term()
+                    "role", role.titleAsJsonLd()
             );
             scope.ifPresent(repository -> credentialSubject.put("scope", repository));
             return CredentialExchange.offer(connectionId, obj("ld_proof", obj(

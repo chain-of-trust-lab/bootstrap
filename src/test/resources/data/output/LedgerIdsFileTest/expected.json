@@ -3,5 +3,16 @@
   "issuer_did": "DidO",
   "schema_id": "DidO:2:RoleCredential:1.0",
   "cred_def_id": "DidO:3:CL:1:role",
-  "repository_cred_def_id": "DidR:3:CL:1:role"
+  "target_apps": {
+    "app-verified": {
+      "repository": "https://github.com/chain-of-trust-lab/app-verified",
+      "repository_did": "DidRV",
+      "repository_cred_def_id": "DidRV:3:CL:1:role"
+    },
+    "app-peer": {
+      "repository": "https://github.com/chain-of-trust-lab/app-peer",
+      "repository_did": "DidRP",
+      "repository_cred_def_id": "DidRP:3:CL:1:role"
+    }
+  }
 }

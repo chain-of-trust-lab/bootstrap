@@ -21,43 +21,43 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.REPOSITORY;
+import static com.github.chainoftrustlab.bootstrap.testing.Agents.VERIFIED;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
-@DisplayName("UT. RepositoryIssuanceTest.")
-class RepositoryIssuanceTest {
-    private static final String ROOT = "setup/RepositoryIssuanceTest";
+@DisplayName("UT. IssueRepositoryRolesTest.")
+class IssueRepositoryRolesTest {
+    private static final String ROOT = "setup/IssueRepositoryRolesTest";
     private static final String REPOSITORY_CRED_DEF = "DidRepository:3:CL:1:role";
+    private static final String REPOSITORY = VERIFIED.repository();
 
     @TempDir
     private Path outputDir;
 
     private StubAcaPy acapy;
-    private Progress.Connected connected;
-    private final RepositoryIssuance target = RepositoryIssuance.INSTANCE;
+    private Progress.ActorsConnected connected;
+    private final IssueRepositoryRoles target = IssueRepositoryRoles.INSTANCE;
 
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
         var actors = new ArrayList<Actor>();
-        actors.add(Agents.actor(acapy, Role.RELEASE_CUSTODIAN, "DidRepository"));
         var actorSideConnectionIds = new LinkedHashMap<Role, String>();
         var repositorySideConnectionIds = new LinkedHashMap<Role, String>();
         for (var role : Role.ACTORS) {
-            var actor = Agents.actor(acapy, role, "Did%s".formatted(role.agent()));
+            var actor = Agents.actor(acapy, VERIFIED, role, "Did%s".formatted(role.agent()));
             actors.add(actor);
             actorSideConnectionIds.put(role, "c-%s".formatted(role.agent()));
             repositorySideConnectionIds.put(role, "r-%s".formatted(role.agent()));
             holds(actor, REPOSITORY);
         }
-        connected = new Progress.Connected(
-                Agents.context(acapy, outputDir, "organization"),
-                Agents.actors(actors.toArray(Actor[]::new)),
-                new LedgerSetup.Result(new Did("DidO"), "S1", "DidO:3:CL:1:role", REPOSITORY_CRED_DEF, false),
-                actorSideConnectionIds,
-                repositorySideConnectionIds
-        );
+        var issuer = Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO");
+        var custodian = Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, "DidRepository");
+        var shared = new Progress.LedgerPrepared(
+                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "DidO:3:CL:1:role", false));
+        var verified = Agents.targetApp(VERIFIED, custodian, actors.toArray(Actor[]::new));
+        var issued = new Progress.OrganizationRolesIssued(new Progress.RepositoryPrepared(shared, verified, REPOSITORY_CRED_DEF), null);
+        connected = new Progress.ActorsConnected(issued, null, actorSideConnectionIds, repositorySideConnectionIds);
     }
 
     @AfterEach
@@ -70,33 +70,43 @@ class RepositoryIssuanceTest {
     void test1() throws IOException {
         // when
         var actual = target.run(connected);
+        connected.issued().app().shared().context().repositoryRoleCredentials().write(List.of(actual.fromRepository()));
 
         // then
-        then(actual.actorSideConnectionIds()).isEqualTo(connected.actorSideConnectionIds());
+        then(actual.connected()).isEqualTo(connected);
         then(acapy.calls("repository", "POST", "/issue-credential-2.0/send-offer")).isEmpty();
         then(acapy.call("build", "GET", "/credentials").query().get("wql")).contains(REPOSITORY_CRED_DEF);
         var written = Data.parse(Files.readString(outputDir.resolve("repository-role-credentials.json")), JsonNode.class);
-        then(written.path("issuer_did").asText()).isEqualTo("DidRepository");
-        then(written.path("cred_def_id").asText()).isEqualTo(REPOSITORY_CRED_DEF);
-        then(written.path("credentials").findValuesAsText("agent"))
-                .containsExactly("maintainer", "gatekeeper", "build", "test", "publish", "deploy");
-        then(written.path("credentials").findValuesAsText("connection_id"))
+        var verified = written.path("target_apps").path("app-verified");
+        then(verified.path("repository").asText()).isEqualTo(REPOSITORY);
+        then(verified.path("issuer_did").asText()).isEqualTo("DidRepository");
+        then(verified.path("cred_def_id").asText()).isEqualTo(REPOSITORY_CRED_DEF);
+        var credentials = verified.path("credentials");
+        then(credentials.findValuesAsText("agent")).containsExactly(
+                "maintainer.verified",
+                "gatekeeper.verified",
+                "build.verified",
+                "test.verified",
+                "publish.verified",
+                "deploy.verified"
+        );
+        then(credentials.findValuesAsText("connection_id"))
                 .containsExactly("r-maintainer", "r-gatekeeper", "r-build", "r-test", "r-publish", "r-deploy");
-        then(written.path("credentials").findValuesAsText("scope")).containsOnly(REPOSITORY);
+        then(credentials.findValuesAsText("scope")).containsOnly(REPOSITORY);
     }
 
     @DisplayName("T2. GIVEN an actor holds a repository credential that names no repository, WHEN run, THEN fails naming the scope")
     @Test
     void test2() {
         // given
-        holds(connected.actors().of(Role.TESTER), "");
+        holds(connected.issued().app().actors().of(Role.TESTER), "");
 
         // when
         var actual = catchThrowableOfType(Fail.class, () -> target.run(connected));
 
         // then
         then(actual).hasMessage(Fail.ofUnexpectedValues(
-                "test holds an AnonCreds Tester credential",
+                "test.verified holds an AnonCreds Tester credential",
                 List.of("scope is \"\", expected %s".formatted(REPOSITORY))
         ).getMessage());
     }
@@ -105,13 +115,13 @@ class RepositoryIssuanceTest {
         var role = actor.role();
         var anoncreds = Data.read("%s/anoncreds.json".formatted(ROOT), ObjectNode.class);
         ((ObjectNode) anoncreds.path("attrs"))
-                .put("role", role.anoncreds())
+                .put("role", role.title())
                 .put("holder_did", actor.did().sov())
                 .put("scope", scope);
         var jsonLd = Data.read("%s/json-ld.json".formatted(ROOT), ObjectNode.class);
         ((ObjectNode) jsonLd.path("cred_value").path("credentialSubject"))
                 .put("id", actor.did().sov())
-                .put("role", role.term())
+                .put("role", role.titleAsJsonLd())
                 .put("type", role.actorType().term());
 
         acapy.on(role.agent(), "GET", "/credentials", Reply.ok("{\"results\": [%s]}".formatted(anoncreds)));

@@ -2,10 +2,13 @@ package com.github.chainoftrustlab.bootstrap.output;
 
 import com.github.chainoftrustlab.acapy.Did;
 import com.github.chainoftrustlab.acapy.testing.Data;
+import com.github.chainoftrustlab.bootstrap.domain.TargetApp;
+import com.github.chainoftrustlab.bootstrap.output.LedgerIdsFile.Repository;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,14 +25,18 @@ class LedgerIdsFileTest {
     @TempDir
     private Path outputDir;
 
-    @DisplayName("T1. WHEN write, THEN ledger-ids.json is formatted the way jq does, so git sees no change on a re-run")
+    @DisplayName("T1. GIVEN two target apps, WHEN write, THEN ledger-ids.json groups the repositories by target app, formatted the way jq does")
     @Test
     void test1() throws IOException {
         // given
         var target = LedgerIdsFile.in(outputDir);
+        var repositories = List.of(
+                new Repository(TargetApp.VERIFIED, new Did("DidRV"), "DidRV:3:CL:1:role"),
+                new Repository(TargetApp.PEER, new Did("DidRP"), "DidRP:3:CL:1:role")
+        );
 
         // when
-        target.write("ledger.example:9000", new Did("DidO"), "DidO:2:RoleCredential:1.0", "DidO:3:CL:1:role", "DidR:3:CL:1:role");
+        target.write("ledger.example:9000", new Did("DidO"), "DidO:2:RoleCredential:1.0", "DidO:3:CL:1:role", repositories);
 
         // then
         var actual = Files.readString(outputDir.resolve("ledger-ids.json"));
@@ -68,7 +75,7 @@ class LedgerIdsFileTest {
         var target = LedgerIdsFile.in(missing);
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> target.write("l", new Did("DidO"), "S1", "D1", "D2"));
+        var actual = catchThrowableOfType(Fail.class, () -> target.write("l", new Did("DidO"), "S1", "D1", List.of()));
 
         // then
         then(actual).hasMessageStartingWith(Fail.ofWriteFailed(missing.resolve("ledger-ids.json"), "").getMessage());

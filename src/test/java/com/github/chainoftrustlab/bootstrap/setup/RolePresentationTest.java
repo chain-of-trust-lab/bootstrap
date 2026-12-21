@@ -40,7 +40,7 @@ class RolePresentationTest {
             {"record_id": "w-repository", "cred_value": {
                 "type": ["VerifiableCredential", "RoleCredential"],
                 "issuer": "did:sov:DidRepository",
-                "credentialSubject": {"id": "did:sov:DidBuild", "role": "Builder", "scope": "https://github.com/chain-of-trust-lab/rest-api"}
+                "credentialSubject": {"id": "did:sov:DidBuild", "role": "Builder", "scope": "https://github.com/chain-of-trust-lab/app-verified"}
             }}""";
     private static final String ROLE_REQUEST = """
             {"pres_ex_id": "p1", "state": "request-received", "created_at": "1", "by_format": {"pres_request": {"dif": {
@@ -74,7 +74,7 @@ class RolePresentationTest {
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        var context = Agents.context(acapy, time, outputDir, "organization", "build", "repository");
+        var context = Agents.context(acapy, time, outputDir);
         var holder = Agents.actor(acapy, Role.BUILDER, "DidBuild");
         var repository = Agents.actor(acapy, Role.RELEASE_CUSTODIAN, "DidRepository");
         target = new RolePresentation(context, holder, repository, new Did("DidO"), "c1");

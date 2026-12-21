@@ -2,19 +2,20 @@ package com.github.chainoftrustlab.bootstrap.setup;
 
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 
-public enum RoleRegistration {
+public enum RegisterRoles {
     INSTANCE;
 
-    public Progress.Registered run(Progress.RepositoryIssued issued) {
-        var context = issued.context();
-        var actors = issued.actors();
-        var ledger = issued.ledger();
-        var repository = actors.custodian();
+    public void run(Progress.RepositoryRolesIssued issued) {
+        var connected = issued.connected();
+        var app = connected.issued().app();
+        var context = app.shared().context();
+        var ledger = app.shared().ledger();
+        var repository = app.actors().custodian();
 
-        for (var entry : issued.actorSideConnectionIds().entrySet()) {
-            var holder = actors.of(entry.getKey());
+        for (var entry : connected.actorSideConnectionIds().entrySet()) {
+            var holder = app.actors().of(entry.getKey());
             var presentation = new RolePresentation(context, holder, repository, ledger.issuerDid(), entry.getValue());
-            System.out.printf("%s: %s role on %s%n", holder.name(), holder.role().term(), repository.name());
+            System.out.printf("%s: %s role on %s%n", holder.name(), holder.role().titleAsJsonLd(), repository.name());
 
             if (presentation.registered()) {
                 System.out.println("  role registered");
@@ -28,7 +29,5 @@ public enum RoleRegistration {
             presentation.run(fromOrganization, fromRepository);
             System.out.println("  role registered");
         }
-
-        return new Progress.Registered(context, actors);
     }
 }

@@ -28,7 +28,7 @@ record RolePresentation(Context context, Actor holder, Actor repository, Did iss
         });
 
         if (!done) {
-            throw Fail.ofRoleNotRegistered(repository.name(), holder.role().term(), holder.name(), wait.timeoutSeconds(),
+            throw Fail.ofRoleNotRegistered(repository.name(), holder.role().titleAsJsonLd(), holder.name(), wait.timeoutSeconds(),
                     lastOutcome(), context.config().agentsDomain());
         }
     }

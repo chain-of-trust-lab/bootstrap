@@ -4,7 +4,6 @@ import com.github.chainoftrustlab.acapy.AcaPyFail;
 import com.github.chainoftrustlab.acapy.testing.StubAcaPy;
 import com.github.chainoftrustlab.acapy.testing.StubAcaPy.Reply;
 import com.github.chainoftrustlab.acapy.testing.VirtualTime;
-import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 import com.github.chainoftrustlab.bootstrap.testing.Agents;
 import java.nio.file.Path;
@@ -19,8 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
-@DisplayName("UT. StartupTest.")
-class StartupTest {
+@DisplayName("UT. CheckEnvironmentTest.")
+class CheckEnvironmentTest {
     private static final Reply READY = Reply.ok("{\"ready\": true}");
 
     private final VirtualTime time = new VirtualTime();
@@ -30,14 +29,16 @@ class StartupTest {
 
     private StubAcaPy acapy;
     private Context context;
-    private final Startup target = Startup.INSTANCE;
+    private final CheckEnvironment target = CheckEnvironment.INSTANCE;
 
     @BeforeEach
     void setup() {
         acapy = new StubAcaPy();
-        context = Agents.context(acapy, time, outputDir, "organization", "build");
+        context = Agents.context(acapy, time, outputDir);
         acapy.on("organization", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidO\"}}"));
-        acapy.on("build", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidBuild\"}}"));
+        for (var role : TargetAppActors.ROLES) {
+            acapy.on(role.agent(), "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"Did%s\"}}".formatted(role.agent())));
+        }
     }
 
     @AfterEach
@@ -45,20 +46,19 @@ class StartupTest {
         acapy.close();
     }
 
-    @DisplayName("T1. GIVEN the ledger and every agent answer, WHEN run, THEN starts at once with every actor")
+    @DisplayName("T1. GIVEN the ledger and every agent answer, WHEN run, THEN starts at once with the organization")
     @Test
     void test1() {
         // given
         acapy.on("ledger", "GET", "/status", READY);
-        acapy.on("organization", "GET", "/status", Reply.ok("{}"));
-        acapy.on("build", "GET", "/status", Reply.ok("{}"));
+        agentsReady();
 
         // when
         var actual = target.run(context);
 
         // then
         then(actual.context()).isEqualTo(context);
-        then(actual.actors().byRole()).containsOnlyKeys(Role.ORGANIZATION_ISSUER, Role.BUILDER);
+        then(actual.issuer().name()).isEqualTo("organization");
         then(time.elapsed()).isZero();
     }
 
@@ -68,8 +68,7 @@ class StartupTest {
         // given
         var checks = new AtomicInteger();
         acapy.on("ledger", "GET", "/status", _ -> checks.incrementAndGet() < 3 ? Reply.status(503, "starting") : READY);
-        acapy.on("organization", "GET", "/status", Reply.ok("{}"));
-        acapy.on("build", "GET", "/status", Reply.ok("{}"));
+        agentsReady();
 
         // when
         target.run(context);
@@ -84,14 +83,14 @@ class StartupTest {
     void test3() {
         // given
         acapy.on("ledger", "GET", "/status", READY);
+        agentsReady();
         acapy.on("build", "GET", "/status", Reply.status(401, "{}"));
-        acapy.on("organization", "GET", "/status", Reply.ok("{}"));
 
         // when
         var actual = catchThrowableOfType(Fail.class, () -> target.run(context));
 
         // then
-        then(actual).hasMessage(Fail.ofApiKeyRejected("build").getMessage());
+        then(actual).hasMessage(Fail.ofApiKeyRejected("build.verified").getMessage());
         then(time.elapsed()).isZero();
     }
 
@@ -106,5 +105,10 @@ class StartupTest {
 
         // then
         then(actual).hasMessage(AcaPyFail.ofTimeout(900, "ledger %s".formatted(acapy.host("ledger"))).getMessage());
+    }
+
+    private void agentsReady() {
+        acapy.on("organization", "GET", "/status", Reply.ok("{}"));
+        for (var role : TargetAppActors.ROLES) acapy.on(role.agent(), "GET", "/status", Reply.ok("{}"));
     }
 }

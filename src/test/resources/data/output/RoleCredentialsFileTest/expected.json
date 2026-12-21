@@ -1,26 +1,31 @@
 {
-  "issuer_did": "DidO",
-  "cred_def_id": "DidO:3:CL:1:role",
   "json_ld_context": "https://chain-of-trust-lab.github.io/contexts/role/v1.jsonld",
   "json_ld_schema": "https://chain-of-trust-lab.github.io/contexts/role/v1.schema.json",
-  "credentials": [
-    {
-      "agent": "build",
-      "did": "DidBuild",
-      "connection_id": "c-build",
-      "anoncreds": {
-        "credential_id": "r-build",
-        "role": "Builder",
-        "scope": "",
-        "issued_at": "2026-01-01T00:00:00Z"
-      },
-      "json_ld": {
-        "record_id": "w-build",
-        "role": "Builder",
-        "type": "Service",
-        "scope": "",
-        "issuance_date": "2026-01-01T00:00:00Z"
-      }
+  "target_apps": {
+    "app-verified": {
+      "repository": "https://github.com/chain-of-trust-lab/app-verified",
+      "issuer_did": "DidO",
+      "cred_def_id": "DidO:3:CL:1:role",
+      "credentials": [
+        {
+          "agent": "build.verified",
+          "did": "DidBuild",
+          "connection_id": "c-build",
+          "anoncreds": {
+            "credential_id": "r-build",
+            "role": "Builder",
+            "scope": "",
+            "issued_at": "2026-01-01T00:00:00Z"
+          },
+          "json_ld": {
+            "record_id": "w-build",
+            "role": "Builder",
+            "type": "Service",
+            "scope": "",
+            "issuance_date": "2026-01-01T00:00:00Z"
+          }
+        }
+      ]
     }
-  ]
+  }
 }

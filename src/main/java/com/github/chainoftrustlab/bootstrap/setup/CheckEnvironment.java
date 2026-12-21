@@ -4,12 +4,13 @@ import com.github.chainoftrustlab.acapy.AcaPyFail;
 import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.acapy.support.Wait;
 import com.github.chainoftrustlab.bootstrap.api.ledger.LedgerAdmin;
+import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 
-public enum Startup {
+public enum CheckEnvironment {
     INSTANCE;
 
-    public Progress.Started run(Context context) {
+    public Progress.EnvironmentChecked run(Context context) {
         var wait = Wait.startup(context.time());
         var ledger = context.ledger();
         System.out.printf("Waiting for ledger %s...%n", ledger.host());
@@ -20,7 +21,10 @@ public enum Startup {
             wait.require("agent %s".formatted(agent.name()), () -> ready(agent));
         }
 
-        return new Progress.Started(context, Actors.resolve(context));
+        var organization = Role.ORGANIZATION_ISSUER;
+        var issuer = Actor.resolve(context, organization.agent(), organization);
+
+        return new Progress.EnvironmentChecked(context, issuer);
     }
 
     private static boolean ready(LedgerAdmin ledger) {

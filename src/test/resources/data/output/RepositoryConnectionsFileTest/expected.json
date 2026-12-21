@@ -1,15 +1,21 @@
 {
-  "repository_did": "DidRepository",
-  "connections": [
-    {
-      "agent": "build",
-      "did": "DidBuild",
-      "connection_id": "c-build"
-    },
-    {
-      "agent": "deploy",
-      "did": "DidDeploy",
-      "connection_id": "c-deploy"
+  "target_apps": {
+    "app-verified": {
+      "repository": "https://github.com/chain-of-trust-lab/app-verified",
+      "repository_agent": "repository.verified",
+      "repository_did": "DidRepository",
+      "connections": [
+        {
+          "agent": "build.verified",
+          "did": "DidBuild",
+          "connection_id": "c-build"
+        },
+        {
+          "agent": "deploy.verified",
+          "did": "DidDeploy",
+          "connection_id": "c-deploy"
+        }
+      ]
     }
-  ]
+  }
 }

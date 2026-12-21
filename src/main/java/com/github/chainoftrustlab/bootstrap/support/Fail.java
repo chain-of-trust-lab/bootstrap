@@ -9,7 +9,8 @@ public final class Fail extends RuntimeException {
 
     private static final String USAGE = """
             usage: java -jar bootstrap.jar --ledger-host <host[:port]> --agents-domain <domain> --output-dir <dir>
-            with the admin API keys on stdin, as a JSON object by agent name: {"organization": "<key>", ...}
+            with the admin API keys on stdin, as a JSON object by agent name:
+            {"organization": "<key>", "repository.verified": "<key>", "build.verified": "<key>", ...}
             """;
     private static final String MISSING_ADMIN_KEYS =
             "expected the admin API keys on stdin, as a JSON object by agent name\n%s";
@@ -18,7 +19,8 @@ public final class Fail extends RuntimeException {
             "%s: admin API rejected the API key (check admin_api_key in 03.agents/terraform.tfvars)";
     private static final String UNKNOWN_AGENT = "no '%s' agent in agent_secrets (03.agents/terraform.tfvars)";
     private static final String NO_PUBLIC_DID = "%s has no public DID";
-    private static final String NO_ROLE_FOR_AGENT = "no role for agent '%s'";
+    private static final String MISSING_ADMIN_KEY =
+            "no admin API key for %s, an agent of %s, on stdin (agent_secrets in 03.agents/terraform.tfvars)";
 
     private static final String DID_NOT_ON_LEDGER = "%s DID %s not found on the ledger through the agent.\n%s";
     private static final String CRED_DEF_FROM_PREVIOUS_LEDGER =
@@ -60,6 +62,10 @@ public final class Fail extends RuntimeException {
         return new Fail(MISSING_ADMIN_KEYS.formatted(USAGE));
     }
 
+    public static Fail ofMissingAdminKey(String agent, Object targetApp) {
+        return new Fail(MISSING_ADMIN_KEY.formatted(agent, targetApp));
+    }
+
     public static Fail ofApiKeyRejected(String agent) {
         return new Fail(API_KEY_REJECTED.formatted(agent));
     }
@@ -70,10 +76,6 @@ public final class Fail extends RuntimeException {
 
     public static Fail ofNoPublicDid(String agent) {
         return new Fail(NO_PUBLIC_DID.formatted(agent));
-    }
-
-    public static Fail ofNoRoleForAgent(String agent) {
-        return new Fail(NO_ROLE_FOR_AGENT.formatted(agent));
     }
 
     public static Fail ofDidNotOnLedger(String agent, Object did) {

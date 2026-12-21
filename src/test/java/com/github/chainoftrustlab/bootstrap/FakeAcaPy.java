@@ -18,8 +18,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static com.github.chainoftrustlab.acapy.support.Json.obj;
 
 final class FakeAcaPy implements AutoCloseable {
-    static final List<String> AGENTS =
-            List.of("organization", "maintainer", "gatekeeper", "build", "test", "publish", "deploy", "repository");
+    static final List<String> LABELS = List.of("verified", "peer");
+    static final List<String> AGENTS = agents();
     static final String ROLE_TYPE = "https://chain-of-trust-lab.github.io/contexts/role/v1#RoleCredential";
 
     private final HttpServer server;
@@ -47,8 +47,30 @@ final class FakeAcaPy implements AutoCloseable {
         return server.getAddress().getPort();
     }
 
+    /// `Did` and the agent's labels, capitalized: `build.verified` holds `DidBuildVerified`
     static String did(String agent) {
-        return "Did" + agent.substring(0, 1).toUpperCase() + agent.substring(1);
+        var did = new StringBuilder("Did");
+        for (var label : agent.split("\\.")) did.append(label.substring(0, 1).toUpperCase()).append(label.substring(1));
+        return did.toString();
+    }
+
+    /// the agents the agent has a connection with, by their DIDs
+    synchronized List<String> connectedTo(String agent) {
+        return wallets.get(agent).connections.stream()
+                .map(c -> c.path("their_did").asText().replace("did:sov:", ""))
+                .map(did -> AGENTS.stream().filter(a -> did(a).equals(did)).findFirst().orElseThrow())
+                .toList();
+    }
+
+    private static List<String> agents() {
+        var agents = new ArrayList<String>();
+        agents.add("organization");
+        for (var label : LABELS) {
+            for (var role : List.of("repository", "maintainer", "gatekeeper", "build", "test", "publish", "deploy")) {
+                agents.add(role + "." + label);
+            }
+        }
+        return List.copyOf(agents);
     }
 
     static String key(String agent) {
@@ -74,7 +96,8 @@ final class FakeAcaPy implements AutoCloseable {
 
     private synchronized void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
-            var agent = exchange.getRequestHeaders().getFirst("Host").split("\\.")[0];
+            var host = exchange.getRequestHeaders().getFirst("Host");
+            var agent = host.substring(0, host.lastIndexOf(".test"));
             var method = exchange.getRequestMethod();
             var path = exchange.getRequestURI().getPath();
             var query = query(exchange.getRequestURI().getRawQuery());
@@ -200,18 +223,18 @@ final class FakeAcaPy implements AutoCloseable {
                 "their_did", did(other), "their_public_did", theirPublicDid, "created_at", now()));
         wallets.get(other).connections.add(obj("connection_id", next("connection-"), "state", "active",
                 "their_did", "did:sov:" + did(agent), "created_at", now()));
-        if (other.equals("repository")) {
-            var descriptors = List.of(roleDescriptor("organization"), roleDescriptor("repository"));
+        if (other.startsWith("repository.")) {
+            var descriptors = List.of(roleDescriptor("organization", "organization"), roleDescriptor("repository", other));
             wallets.get(agent).presentations.add(obj("pres_ex_id", next("pres-"), "state", "request-received",
-                    "connection_id", connectionId, "created_at", now(),
+                    "connection_id", connectionId, "created_at", now(), "fake_verifier", other,
                     "by_format", obj("pres_request", obj("dif", obj("presentation_definition", obj(
                             "input_descriptors", descriptors))))));
         }
         return obj();
     }
 
-    private static ObjectNode roleDescriptor(String issuer) {
-        return obj("id", issuer, "schema", List.of(obj("uri", ROLE_TYPE)), "constraints", obj("fields", List.of(
+    private static ObjectNode roleDescriptor(String id, String issuer) {
+        return obj("id", id, "schema", List.of(obj("uri", ROLE_TYPE)), "constraints", obj("fields", List.of(
                 obj("path", List.of("$.issuer"), "filter", obj("type", "string", "const", "did:sov:" + did(issuer))))));
     }
 
@@ -265,7 +288,7 @@ final class FakeAcaPy implements AutoCloseable {
                     .filter(r -> r.path("record_id").asText().equals(recordId))
                     .findFirst()
                     .orElseThrow();
-            wallets.get("repository").w3c.add(record.deepCopy());
+            wallets.get(request.path("fake_verifier").asText()).w3c.add(record.deepCopy());
         }
         return obj();
     }

@@ -13,11 +13,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static com.github.chainoftrustlab.bootstrap.testing.Agents.VERIFIED;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
-@DisplayName("UT. ActorsTest.")
-class ActorsTest {
+@DisplayName("UT. TargetAppActorsTest.")
+class TargetAppActorsTest {
     @TempDir
     private Path outputDir;
 
@@ -27,7 +28,10 @@ class ActorsTest {
     void setup() {
         acapy = new StubAcaPy();
         acapy.on("organization", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidO\"}}"));
-        acapy.on("repository", "GET", "/wallet/did/public", Reply.ok("{\"result\": {\"did\": \"DidRepository\"}}"));
+        for (var role : TargetAppActors.ROLES) {
+            var did = "{\"result\": {\"did\": \"Did%s\"}}".formatted(role.agent());
+            acapy.on(role.agent(), "GET", "/wallet/did/public", Reply.ok(did));
+        }
     }
 
     @AfterEach
@@ -35,21 +39,21 @@ class ActorsTest {
         acapy.close();
     }
 
-    @DisplayName("T1. GIVEN agents with public DIDs, WHEN resolve, THEN each agent as the actor of its role")
+    @DisplayName("T1. GIVEN agents with public DIDs, WHEN resolve, THEN the target app's agents by role")
     @Test
     void test1() {
         // given
-        var context = Agents.context(acapy, outputDir, "repository", "organization");
+        var context = Agents.context(acapy, outputDir);
 
         // when
-        var target = Actors.resolve(context);
+        var target = TargetAppActors.resolve(context, VERIFIED);
 
         // then
-        then(target.byRole()).containsOnlyKeys(Role.ORGANIZATION_ISSUER, Role.RELEASE_CUSTODIAN);
-        then(target.issuer().agent()).isSameAs(context.agents().get("organization"));
-        then(target.issuer().did()).isEqualTo(new Did("DidO"));
-        then(target.custodian().name()).isEqualTo("repository");
-        then(target.custodian().did()).isEqualTo(new Did("DidRepository"));
+        then(target.targetApp()).isEqualTo(VERIFIED);
+        then(target.custodian().name()).isEqualTo("repository.verified");
+        then(target.custodian().did()).isEqualTo(new Did("Didrepository"));
+        then(target.byRole().keySet()).containsExactlyElementsOf(Role.ACTORS);
+        then(target.of(Role.BUILDER).name()).isEqualTo("build.verified");
     }
 
     @DisplayName("T2. GIVEN an agent without a public DID, WHEN resolve, THEN fails")
@@ -59,22 +63,23 @@ class ActorsTest {
         acapy.on("repository", "GET", "/wallet/did/public", Reply.ok("{\"result\": null}"));
 
         // when
-        var actual = catchThrowableOfType(Fail.class, () -> Actors.resolve(Agents.context(acapy, outputDir, "organization", "repository")));
+        var actual = catchThrowableOfType(Fail.class, () -> TargetAppActors.resolve(Agents.context(acapy, outputDir), VERIFIED));
 
         // then
-        then(actual).hasMessage(Fail.ofNoPublicDid("repository").getMessage());
+        then(actual).hasMessage(Fail.ofNoPublicDid("repository.verified").getMessage());
     }
 
-    @DisplayName("T3. GIVEN a role no configured agent holds, WHEN of, THEN fails")
+    @DisplayName("T3. GIVEN a role no agent of the target app holds, WHEN of, THEN fails naming the agent")
     @Test
     void test3() {
         // given
-        var target = Actors.resolve(Agents.context(acapy, outputDir, "organization"));
+        var custodian = Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, "DidR");
+        var target = Agents.targetApp(VERIFIED, custodian);
 
         // when
         var actual = catchThrowableOfType(Fail.class, () -> target.of(Role.DEPLOYER));
 
         // then
-        then(actual).hasMessage(Fail.ofUnknownAgent("deploy").getMessage());
+        then(actual).hasMessage(Fail.ofUnknownAgent("deploy.verified").getMessage());
     }
 }

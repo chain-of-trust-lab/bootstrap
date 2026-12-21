@@ -10,17 +10,19 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static com.github.chainoftrustlab.bootstrap.testing.Agents.VERIFIED;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
-@DisplayName("UT. RoleRegistrationTest.")
-class RoleRegistrationTest {
+@DisplayName("UT. RegisterRolesTest.")
+class RegisterRolesTest {
     private static final String RECORDS = "/present-proof-2.0/records";
     private static final String FROM_ORGANIZATION = """
             {"record_id": "w-organization", "cred_value": {
@@ -32,7 +34,7 @@ class RoleRegistrationTest {
             {"record_id": "w-repository", "cred_value": {
                 "type": ["VerifiableCredential", "RoleCredential"],
                 "issuer": "did:sov:DidRepository",
-                "credentialSubject": {"id": "did:sov:DidBuild", "role": "Builder", "scope": "https://github.com/chain-of-trust-lab/rest-api"}
+                "credentialSubject": {"id": "did:sov:DidBuild", "role": "Builder", "scope": "https://github.com/chain-of-trust-lab/app-verified"}
             }}""";
     private static final String ROLE_REQUEST = """
             {"pres_ex_id": "p1", "state": "request-received", "created_at": "1", "by_format": {"pres_request": {"dif": {
@@ -48,7 +50,7 @@ class RoleRegistrationTest {
     private Path outputDir;
 
     private StubAcaPy acapy;
-    private final RoleRegistration target = RoleRegistration.INSTANCE;
+    private final RegisterRoles target = RegisterRoles.INSTANCE;
 
     private final List<String> repositoryHolds = new ArrayList<>();
     private final List<String> buildRecords = new ArrayList<>();
@@ -75,10 +77,9 @@ class RoleRegistrationTest {
         repositoryHolds.addAll(List.of(FROM_ORGANIZATION, FROM_REPOSITORY));
 
         // when
-        var actual = target.run(issued(true));
+        target.run(issued(true));
 
         // then
-        then(actual).isInstanceOf(Progress.Registered.class);
         then(acapy.calls("build", "GET", RECORDS)).isEmpty();
     }
 
@@ -89,7 +90,7 @@ class RoleRegistrationTest {
         var actual = catchThrowableOfType(Fail.class, () -> target.run(issued(true)));
 
         // then
-        then(actual).hasMessage(Fail.ofIssuerDidChanged("repository").getMessage());
+        then(actual).hasMessage(Fail.ofIssuerDidChanged("repository.verified").getMessage());
     }
 
     @DisplayName("T3. GIVEN a role request, WHEN run, THEN presents both role credentials, signed with the agent's DID")
@@ -111,16 +112,19 @@ class RoleRegistrationTest {
                 {"dif":{"issuer_id":"did:sov:DidBuild","record_ids":{"organization":["w-organization"],"repository":["w-repository"]}}}""");
     }
 
-    private Progress.RepositoryIssued issued(boolean issuerDidChanged) {
-        var context = Agents.context(acapy, outputDir, "organization", "build", "repository");
-        var ledger = new LedgerSetup.Result(new Did("DidO"), "S1", "D1", "D2", issuerDidChanged);
-        var actors = Agents.actors(
+    private Progress.RepositoryRolesIssued issued(boolean issuerDidChanged) {
+        var shared = new Progress.LedgerPrepared(
+                Agents.context(acapy, outputDir),
                 Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO"),
-                Agents.actor(acapy, Role.BUILDER, "DidBuild"),
-                Agents.actor(acapy, Role.RELEASE_CUSTODIAN, "DidRepository")
+                new PrepareLedger.Result(new Did("DidO"), "S1", "D1", issuerDidChanged)
         );
-        var actorSideConnectionIds = new LinkedHashMap<Role, String>();
-        actorSideConnectionIds.put(Role.BUILDER, "c1");
-        return new Progress.RepositoryIssued(context, actors, ledger, actorSideConnectionIds);
+        var verified = Agents.targetApp(
+                VERIFIED,
+                Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, "DidRepository"),
+                Agents.actor(acapy, VERIFIED, Role.BUILDER, "DidBuild")
+        );
+        var issued = new Progress.OrganizationRolesIssued(new Progress.RepositoryPrepared(shared, verified, "D2"), null);
+        var connected = new Progress.ActorsConnected(issued, null, new LinkedHashMap<>(Map.of(Role.BUILDER, "c1")), new LinkedHashMap<>());
+        return new Progress.RepositoryRolesIssued(connected, null);
     }
 }

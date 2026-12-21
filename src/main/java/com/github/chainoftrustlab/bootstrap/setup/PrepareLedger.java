@@ -15,39 +15,31 @@ import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_ATTR
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_NAME;
 import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_VERSION;
 
-public enum LedgerSetup {
+public enum PrepareLedger {
     INSTANCE;
 
-    public record Result(
-            Did issuerDid,
-            String schemaId,
-            String credDefId,
-            String repositoryCredDefId,
-            boolean issuerDidChanged
-    ) {}
+    /// the schema and the organization's credential definition, shared by every target app
+    public record Result(Did issuerDid, String schemaId, String credDefId, boolean issuerDidChanged) {}
 
-    public Progress.OnLedger run(Progress.Started started) {
-        var context = started.context();
-        var issuer = started.actors().issuer();
-        var repository = started.actors().custodian();
+    public Progress.LedgerPrepared run(Progress.EnvironmentChecked checked) {
+        var context = checked.context();
+        var issuer = checked.issuer();
         var issuerDid = issuer.did();
         System.out.printf("Issuer DID: %s%n", issuerDid);
-        System.out.printf("Repository DID: %s%n", repository.did());
 
         requireOnLedger(issuer);
-        requireOnLedger(repository);
         var schemaId = ensureSchema(issuer.agent(), issuerDid);
         var credDefId = ensureCredDef(issuer.agent(), issuerDid, schemaId);
-        var repositoryCredDefId = ensureCredDef(repository.agent(), repository.did(), schemaId);
 
         var ledgerIds = context.ledgerIds();
         var issuerDidChanged = !ledgerIds.previousIssuerDid().equals(issuerDid.id());
-        ledgerIds.write(context.config().ledgerHost(), issuerDid, schemaId, credDefId, repositoryCredDefId);
-        var result = new Result(issuerDid, schemaId, credDefId, repositoryCredDefId, issuerDidChanged);
-        return new Progress.OnLedger(context, started.actors(), result);
+        // written now: network reads issuer_did even when a later step fails
+        ledgerIds.write(context.config().ledgerHost(), issuerDid, schemaId, credDefId, List.of());
+
+        return new Progress.LedgerPrepared(context, issuer, new Result(issuerDid, schemaId, credDefId, issuerDidChanged));
     }
 
-    private static void requireOnLedger(Actor actor) {
+    static void requireOnLedger(Actor actor) {
         if (actor.agent().ledger().didVerkey(actor.did().id()).isEmpty()) throw Fail.ofDidNotOnLedger(actor.name(), actor.did());
     }
 
@@ -65,7 +57,7 @@ public enum LedgerSetup {
         return schemaId;
     }
 
-    private static String ensureCredDef(AgentAdmin issuer, Did issuerDid, String schemaId) {
+    static String ensureCredDef(AgentAdmin issuer, Did issuerDid, String schemaId) {
         var credentialDefinitions = issuer.credentialDefinitions();
         // /created cannot filter by tag: the tag is the last segment of the id
         var withTag = credentialDefinitions.created(schemaId, issuerDid.id()).stream()

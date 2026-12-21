@@ -25,13 +25,13 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import static com.github.chainoftrustlab.acapy.support.Json.obj;
-import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.REPOSITORY;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
 @DisplayName("UT. RoleCredentialsTest.")
 class RoleCredentialsTest {
     private static final String ROOT = "setup/RoleCredentialsTest";
+    private static final String REPOSITORY = "https://github.com/chain-of-trust-lab/app-verified";
     private static final String CRED_DEF = "DidO:3:CL:1:role";
     private static final String RECORDS = "/issue-credential-2.0/records";
     private static final String SEND_OFFER = "/issue-credential-2.0/send-offer";
@@ -126,7 +126,7 @@ class RoleCredentialsTest {
                 Arguments.of("the organization's, which names no repository", Optional.empty(), "",
                         "{\"id\":\"did:sov:DidBuild\",\"type\":\"Service\",\"role\":\"Builder\"}"),
                 Arguments.of("the repository's, which names it", Optional.of(REPOSITORY), REPOSITORY, """
-                        {"id":"did:sov:DidBuild","type":"Service","role":"Builder","scope":"https://github.com/chain-of-trust-lab/rest-api"}""")
+                        {"id":"did:sov:DidBuild","type":"Service","role":"Builder","scope":"https://github.com/chain-of-trust-lab/app-verified"}""")
         );
     }
 

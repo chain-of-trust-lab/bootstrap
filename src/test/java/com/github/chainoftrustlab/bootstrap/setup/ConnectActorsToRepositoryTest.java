@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,18 +21,19 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static com.github.chainoftrustlab.bootstrap.testing.Agents.VERIFIED;
 import static org.assertj.core.api.BDDAssertions.catchThrowableOfType;
 import static org.assertj.core.api.BDDAssertions.then;
 
-@DisplayName("UT. RepositoryConnectionsTest.")
-class RepositoryConnectionsTest {
+@DisplayName("UT. ConnectActorsToRepositoryTest.")
+class ConnectActorsToRepositoryTest {
     private static final Did REPOSITORY_DID = new Did("DidRepository");
 
     @TempDir
     private Path outputDir;
 
     private StubAcaPy acapy;
-    private final RepositoryConnections target = RepositoryConnections.INSTANCE;
+    private final ConnectActorsToRepository target = ConnectActorsToRepository.INSTANCE;
 
     @BeforeEach
     void setup() {
@@ -48,23 +50,24 @@ class RepositoryConnectionsTest {
     void test1() throws IOException {
         // given
         var actors = new ArrayList<Actor>();
-        actors.add(Agents.actor(acapy, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id()));
         var repositoryConnections = new LinkedHashMap<Did, String>();
         for (var role : Role.ACTORS) {
-            var actor = Agents.actor(acapy, role, "Did%s".formatted(role.agent()));
+            var actor = Agents.actor(acapy, VERIFIED, role, "Did%s".formatted(role.agent()));
             actors.add(actor);
             acapy.connected(role.agent(), Map.of(REPOSITORY_DID, "c-%s".formatted(role.agent())));
             repositoryConnections.put(actor.did(), "r-%s".formatted(role.agent()));
         }
         acapy.connected("repository", repositoryConnections);
-        var issued = new Progress.Issued(
-                Agents.context(acapy, outputDir, "organization"),
-                Agents.actors(actors.toArray(Actor[]::new)),
-                new LedgerSetup.Result(new Did("DidO"), "S1", "D1", "D2", false)
-        );
+        var issuer = Agents.actor(acapy, Role.ORGANIZATION_ISSUER, "DidO");
+        var custodian = Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id());
+        var targetAppActors = Agents.targetApp(VERIFIED, custodian, actors.toArray(Actor[]::new));
+        var shared = new Progress.LedgerPrepared(
+                Agents.context(acapy, outputDir), issuer, new PrepareLedger.Result(new Did("DidO"), "S1", "D1", false));
+        var issued = new Progress.OrganizationRolesIssued(new Progress.RepositoryPrepared(shared, targetAppActors, "D2"), null);
 
         // when
         var actual = target.run(issued);
+        issued.app().shared().context().repositoryConnections().write(List.of(actual.connections()));
 
         // then
         then(actual.actorSideConnectionIds()).containsExactly(
@@ -84,8 +87,13 @@ class RepositoryConnectionsTest {
                 Map.entry(Role.DEPLOYER, "r-deploy")
         );
         var written = Data.parse(Files.readString(outputDir.resolve("repository-connections.json")), JsonNode.class);
-        then(written.path("repository_did").asText()).isEqualTo(REPOSITORY_DID.id());
-        then(written.findValuesAsText("connection_id"))
+        then(written.path("target_apps").properties()).hasSize(1);
+        var verified = written.path("target_apps").path("app-verified");
+        then(verified.path("repository").asText()).isEqualTo(VERIFIED.repository());
+        then(verified.path("repository_agent").asText()).isEqualTo("repository.verified");
+        then(verified.path("repository_did").asText()).isEqualTo(REPOSITORY_DID.id());
+        then(verified.findValuesAsText("agent").getFirst()).isEqualTo("maintainer.verified");
+        then(verified.findValuesAsText("connection_id"))
                 .containsExactly("c-maintainer", "c-gatekeeper", "c-build", "c-test", "c-publish", "c-deploy");
     }
 
@@ -93,8 +101,8 @@ class RepositoryConnectionsTest {
     @Test
     void test2() {
         // given
-        var repository = Agents.actor(acapy, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id());
-        var builder = Agents.actor(acapy, Role.BUILDER, "DidBuild");
+        var repository = Agents.actor(acapy, VERIFIED, Role.RELEASE_CUSTODIAN, REPOSITORY_DID.id());
+        var builder = Agents.actor(acapy, VERIFIED, Role.BUILDER, "DidBuild");
         var abandoned = """
                 {"connection_id": "r-old", "state": "abandoned", "their_did": "did:sov:DidBuild", "created_at": "1"}""";
         acapy.on("repository", "GET", "/connections", Reply.ok("{\"results\": [%s]}".formatted(abandoned)));
@@ -103,6 +111,6 @@ class RepositoryConnectionsTest {
         var actual = catchThrowableOfType(Fail.class, () -> Connector.accepted(repository, builder));
 
         // then
-        then(actual).hasMessage(Fail.ofNoAcceptedConnection("repository", "build").getMessage());
+        then(actual).hasMessage(Fail.ofNoAcceptedConnection("repository.verified", "build.verified").getMessage());
     }
 }

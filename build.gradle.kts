@@ -38,6 +38,8 @@ repositories {
 }
 
 dependencies {
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
     implementation("com.github.chain-of-trust-lab:acapy-client:0.1.0")
     testImplementation(testFixtures("com.github.chain-of-trust-lab:acapy-client:0.1.0"))
     testImplementation(platform("org.junit:junit-bom:6.1.3"))

@@ -2,7 +2,9 @@ package com.github.chainoftrustlab.bootstrap.output;
 
 import com.github.chainoftrustlab.acapy.Did;
 import com.github.chainoftrustlab.acapy.testing.Data;
+import com.github.chainoftrustlab.bootstrap.domain.TargetApp;
 import com.github.chainoftrustlab.bootstrap.output.RepositoryConnectionsFile.Connection;
+import com.github.chainoftrustlab.bootstrap.output.RepositoryConnectionsFile.Repository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,18 +20,19 @@ class RepositoryConnectionsFileTest {
     @TempDir
     private Path outputDir;
 
-    @DisplayName("T1. GIVEN the actors' connections, WHEN write, THEN repository-connections.json lists them in order")
+    @DisplayName("T1. GIVEN a target app's connections, WHEN write, THEN repository-connections.json lists them in order under the target app")
     @Test
     void test1() throws IOException {
         // given
         var target = RepositoryConnectionsFile.in(outputDir);
         var connections = List.of(
-                new Connection("build", new Did("DidBuild"), "c-build"),
-                new Connection("deploy", new Did("DidDeploy"), "c-deploy")
+                new Connection("build.verified", new Did("DidBuild"), "c-build"),
+                new Connection("deploy.verified", new Did("DidDeploy"), "c-deploy")
         );
+        var repository = new Repository(TargetApp.VERIFIED, "repository.verified", new Did("DidRepository"), connections);
 
         // when
-        target.write(new Did("DidRepository"), connections);
+        target.write(List.of(repository));
 
         // then
         var actual = Files.readString(outputDir.resolve("repository-connections.json"));
