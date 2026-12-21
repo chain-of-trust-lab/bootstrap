@@ -11,8 +11,7 @@ public final class Vocabulary {
     public static final String VC_CONTEXT = "https://www.w3.org/2018/credentials/v1";
     public static final String ROLE_CONTEXT = "https://chain-of-trust-lab.github.io/contexts/role/v1.jsonld";
     public static final String ROLE_SCHEMA = "https://chain-of-trust-lab.github.io/contexts/role/v1.schema.json";
-    /// the AnonCreds scope of the organization's role credential to an actor, which names no repository: AnonCreds
-    /// needs a value for every attribute of the schema
+    /// AnonCreds needs a value for every attribute of the schema
     public static final String NO_SCOPE = "";
     /// the only proof type ACA-Py signs with a did:sov key
     public static final String PROOF_TYPE = "Ed25519Signature2018";

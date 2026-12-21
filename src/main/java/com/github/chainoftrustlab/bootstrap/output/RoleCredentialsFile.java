@@ -15,7 +15,6 @@ import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.ROLE_SCHEMA
 public record RoleCredentialsFile(JsonFile file) {
     public record Holder(String agent, Did did, String connectionId, RoleCredential credential) {}
 
-    /// the role credentials an issuer issued to the agents of one target app
     public record Issued(TargetApp targetApp, Did issuerDid, String credDefId, List<Holder> holders) {
         private ObjectNode apply() {
             return obj(

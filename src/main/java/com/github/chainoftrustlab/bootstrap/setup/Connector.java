@@ -41,8 +41,6 @@ final class Connector {
                 .connectionId();
     }
 
-    /// The id of the connection that the requester made to this actor, as this actor knows it: this side records the
-    /// requester in their_did only, so connections().get(theirPublicDid) does not find it.
     static String accepted(Actor actor, Actor requester) {
         var connections = actor.agent().connections().get()
                 .stream()

@@ -15,7 +15,6 @@ public enum TargetApp {
     private final String label;
     private final String repository;
 
-    /// the name of the target app's agent for the role, such as `repository.verified`
     public String agent(Role role) {
         return "%s.%s".formatted(role.agent(), label);
     }

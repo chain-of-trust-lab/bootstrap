@@ -14,7 +14,6 @@ public sealed interface Progress {
 
     record OrganizationRolesIssued(RepositoryPrepared app, RoleCredentialsFile.Issued fromOrganization) implements Progress {}
 
-    /// the connection ids of the actors to their repository agent, on each side, by role
     record ActorsConnected(
             OrganizationRolesIssued issued,
             RepositoryConnectionsFile.Repository connections,

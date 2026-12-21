@@ -9,9 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.SequencedMap;
 
-/// The agents of one target app: its repository agent, the Release Custodian, and its actors.
 public record TargetAppActors(TargetApp targetApp, Actor custodian, SequencedMap<Role, Actor> byRole) {
-    /// every role a target app has an agent for: the Release Custodian, then the actors
     public static final List<Role> ROLES = roles();
 
     public TargetAppActors {

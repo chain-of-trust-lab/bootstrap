@@ -21,7 +21,6 @@ public record RepositoryConnectionsFile(JsonFile file) {
         }
     }
 
-    /// the connections of a target app's actors to its repository agent
     public record Repository(TargetApp targetApp, String agent, Did did, List<Connection> connections) {
         private ObjectNode apply() {
             return obj(

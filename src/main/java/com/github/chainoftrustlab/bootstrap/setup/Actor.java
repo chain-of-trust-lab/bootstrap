@@ -5,7 +5,6 @@ import com.github.chainoftrustlab.acapy.admin.AgentAdmin;
 import com.github.chainoftrustlab.bootstrap.domain.Role;
 import com.github.chainoftrustlab.bootstrap.support.Fail;
 
-/// An actor of the chain of trust: the role it holds, the agent that acts for it and the agent's public DID.
 public record Actor(Role role, AgentAdmin agent, Did did) {
     static Actor resolve(Context context, String name, Role role) {
         var agent = context.agents().get(name);

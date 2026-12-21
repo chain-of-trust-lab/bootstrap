@@ -47,14 +47,12 @@ final class FakeAcaPy implements AutoCloseable {
         return server.getAddress().getPort();
     }
 
-    /// `Did` and the agent's labels, capitalized: `build.verified` holds `DidBuildVerified`
     static String did(String agent) {
         var did = new StringBuilder("Did");
         for (var label : agent.split("\\.")) did.append(label.substring(0, 1).toUpperCase()).append(label.substring(1));
         return did.toString();
     }
 
-    /// the agents the agent has a connection with, by their DIDs
     synchronized List<String> connectedTo(String agent) {
         return wallets.get(agent).connections.stream()
                 .map(c -> c.path("their_did").asText().replace("did:sov:", ""))

@@ -10,7 +10,6 @@ import java.util.List;
 import static com.github.chainoftrustlab.acapy.support.Json.obj;
 
 public record LedgerIdsFile(JsonFile file) {
-    /// a target app's repository agent and the credential definition it issues role credentials with
     public record Repository(TargetApp targetApp, Did did, String credDefId) {
         private ObjectNode apply() {
             return obj(

@@ -24,7 +24,6 @@ public record Context(
         RoleCredentialsFile repositoryRoleCredentials,
         Wait.Time time
 ) {
-    /// the organization's agent and every agent of each target app, in that order; keys of other agents are ignored
     public static Context of(Config config, Wait.Time time) {
         var keys = config.adminKeys();
         var issuer = Role.ORGANIZATION_ISSUER.agent();

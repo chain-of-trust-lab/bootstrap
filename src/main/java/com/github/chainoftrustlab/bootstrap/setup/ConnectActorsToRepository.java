@@ -6,7 +6,6 @@ import com.github.chainoftrustlab.bootstrap.output.RepositoryConnectionsFile.Con
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
-/// Connects each actor to its own target app's repository agent, never to another target app's.
 public enum ConnectActorsToRepository {
     INSTANCE;
 

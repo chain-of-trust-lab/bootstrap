@@ -18,7 +18,6 @@ import static com.github.chainoftrustlab.bootstrap.domain.Vocabulary.SCHEMA_VERS
 public enum PrepareLedger {
     INSTANCE;
 
-    /// the schema and the organization's credential definition, shared by every target app
     public record Result(Did issuerDid, String schemaId, String credDefId) {}
 
     public Progress.LedgerPrepared run(Progress.EnvironmentChecked checked) {
@@ -78,7 +77,6 @@ public enum PrepareLedger {
         return id;
     }
 
-    /// replaces the failures that a rebuild fixes with the rebuild to run
     private static String post(CredentialDefinitions credentialDefinitions, String agent, String schemaId) {
         try {
             return credentialDefinitions.post(schemaId, CRED_DEF_TAG, false);
@@ -91,7 +89,6 @@ public enum PrepareLedger {
         }
     }
 
-    /// the first id on the current ledger: wallet records survive a ledger rebuild
     private static Optional<String> firstOnLedger(List<String> ids, Function<String, Optional<JsonNode>> get) {
         return ids.stream()
                 .filter(id -> get.apply(id).isPresent())
